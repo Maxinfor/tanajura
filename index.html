@@ -1,0 +1,2040 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIGACTPAR - Conselho Tutelar do Paranoá</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        :root {
+            --primary-dark: #0D47A1;
+            --primary: #1976D2;
+            --primary-light: #42A5F5;
+            --secondary-dark: #2E7D32;
+            --secondary: #66BB6A;
+            --secondary-light: #A5D6A7;
+            --bg-light: #F1F3F6;
+            --white: #ffffff;
+            --text-dark: #1a1a2e;
+            --text-light: #4a5568;
+            --shadow: 0 4px 20px rgba(0,0,0,0.06);
+            --radius: 16px;
+            --warning-bg: #fef3c7;
+            --warning-border: #f59e0b;
+            --danger-bg: #fee2e2;
+            --danger-border: #ef4444;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; background:var(--bg-light); color:var(--text-dark); min-height:100vh; display:flex; align-items:center; justify-content:center; }
+
+        .login-container { display:flex; justify-content:center; align-items:center; min-height:100vh; width:100%; background:linear-gradient(135deg,var(--primary-dark),var(--primary)); padding:20px; }
+        .login-card { background:var(--white); border-radius:var(--radius); box-shadow:0 20px 60px rgba(0,0,0,0.3); max-width:480px; width:100%; padding:40px 35px; text-align:center; transition:transform 0.3s; }
+        .login-card:hover { transform:translateY(-5px); }
+        .login-card .logo-svg { width:120px; height:120px; margin:0 auto 15px; display:block; }
+        .login-card h1 { font-size:28px; color:var(--primary-dark); letter-spacing:1px; font-weight:700; }
+        .login-card .subtitle { font-size:14px; color:var(--text-light); margin-bottom:30px; line-height:1.5; }
+        .login-card .form-group { margin-bottom:18px; text-align:left; }
+        .login-card .form-group label { display:block; font-weight:600; font-size:14px; color:var(--text-dark); margin-bottom:4px; }
+        .login-card .form-group input { width:100%; padding:12px 16px; border:1.5px solid #e2e8f0; border-radius:10px; font-size:15px; background:var(--bg-light); transition:border-color .2s,box-shadow .2s; }
+        .login-card .form-group input:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 4px rgba(25,118,210,0.15); background:white; }
+        .login-card .login-options { display:flex; justify-content:space-between; align-items:center; font-size:14px; margin:10px 0 20px; }
+        .login-card .login-options label { display:flex; align-items:center; gap:6px; color:var(--text-light); cursor:pointer; }
+        .login-card .login-options a { color:var(--primary); text-decoration:none; font-weight:500; }
+        .login-card .login-options a:hover { text-decoration:underline; }
+        .btn-login { width:100%; padding:14px; background:var(--primary-dark); color:white; border:none; border-radius:10px; font-size:18px; font-weight:700; cursor:pointer; transition:background .2s,transform .1s,box-shadow .2s; }
+        .btn-login:hover { background:#0b3b7a; transform:scale(1.02); box-shadow:0 8px 25px rgba(13,71,161,0.3); }
+        .login-divider { display:flex; align-items:center; gap:12px; margin:20px 0; color:#a0aec0; font-size:14px; }
+        .login-divider hr { flex:1; border:none; border-top:1px solid #e2e8f0; }
+        .btn-cert { width:100%; padding:12px; background:transparent; border:1.5px solid var(--primary); color:var(--primary); border-radius:10px; font-size:16px; font-weight:600; cursor:pointer; transition:all .2s; }
+        .btn-cert:hover { background:var(--primary); color:white; }
+        .login-footer { margin-top:30px; font-size:13px; color:#a0aec0; border-top:1px solid #e2e8f0; padding-top:20px; }
+        .login-footer strong { color:var(--primary-dark); }
+        .login-footer .version { font-size:12px; color:#cbd5e0; }
+
+        .app-container { display:none; width:100%; min-height:100vh; background:var(--bg-light); }
+        .app-container.active { display:flex; }
+
+        .sidebar { width:260px; background:linear-gradient(180deg,var(--primary-dark),#0b3b7a); color:white; padding:0; position:fixed; height:100vh; overflow-y:auto; z-index:1000; transition:transform .3s cubic-bezier(0.4,0,0.2,1); box-shadow:4px 0 20px rgba(0,0,0,0.2); }
+        .sidebar-brand { padding:20px 18px; border-bottom:1px solid rgba(255,255,255,0.1); display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+        .sidebar-brand .logo-svg-mini { width:48px; height:48px; flex-shrink:0; }
+        .sidebar-brand .brand-text { display:flex; flex-direction:column; }
+        .sidebar-brand .brand-text .name { font-size:20px; font-weight:700; letter-spacing:0.5px; line-height:1.2; }
+        .sidebar-brand .brand-text .sub { font-size:10px; color:rgba(255,255,255,0.7); text-transform:uppercase; letter-spacing:1px; }
+        .sidebar-menu { padding:16px 0; }
+        .sidebar-menu .menu-label { font-size:11px; text-transform:uppercase; color:rgba(255,255,255,0.35); padding:12px 20px 6px; letter-spacing:1px; }
+        .sidebar-menu a { display:flex; align-items:center; gap:14px; padding:12px 20px; color:rgba(255,255,255,0.75); text-decoration:none; transition:all .2s; border-left:3px solid transparent; font-size:14px; cursor:pointer; }
+        .sidebar-menu a:hover { background:rgba(255,255,255,0.08); color:white; border-left-color:var(--secondary); }
+        .sidebar-menu a.active { background:rgba(255,255,255,0.12); color:white; border-left-color:var(--secondary); }
+        .sidebar-menu a .icon { font-size:18px; width:24px; text-align:center; }
+        .sidebar-menu a .badge { margin-left:auto; background:var(--secondary); color:var(--primary-dark); font-size:10px; padding:2px 8px; border-radius:20px; font-weight:700; }
+
+        .main-content { margin-left:260px; flex:1; min-height:100vh; }
+
+        .topbar { background:white; padding:14px 32px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(0,0,0,0.05); position:sticky; top:0; z-index:100; box-shadow:0 2px 12px rgba(0,0,0,0.04); }
+        .topbar .page-title { font-size:20px; font-weight:600; color:var(--primary-dark); }
+        .topbar .user-info { display:flex; align-items:center; gap:16px; }
+        .topbar .user-info .avatar { width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg,var(--secondary),var(--secondary-light)); display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--primary-dark); font-size:18px; }
+        .topbar .user-info .name { font-weight:500; font-size:14px; color:var(--text-dark); }
+        .topbar .user-info .user-label { font-size:13px; color:var(--text-light); background:var(--bg-light); padding:4px 12px; border-radius:20px; }
+        .btn-logout { background:none; border:none; color:var(--text-light); cursor:pointer; font-size:14px; padding:6px 12px; border-radius:6px; transition:background .2s,color .2s; }
+        .btn-logout:hover { background:#fee2e2; color:#991b1b; }
+
+        .content { padding:28px 32px; }
+
+        .card { background:white; border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; margin-bottom:24px; border:1px solid rgba(0,0,0,0.04); transition:box-shadow .3s; }
+        .card:hover { box-shadow:0 8px 30px rgba(0,0,0,0.08); }
+        .card-header { padding:18px 24px; border-bottom:1px solid #edf2f7; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:rgba(241,243,246,0.5); }
+        .card-header h3 { font-size:16px; font-weight:600; color:var(--primary-dark); }
+        .card-body { padding:24px; }
+
+        .btn { display:inline-flex; align-items:center; gap:8px; padding:10px 24px; border-radius:10px; font-size:14px; font-weight:600; border:none; cursor:pointer; transition:all .2s; text-decoration:none; }
+        .btn-primary { background:var(--primary); color:white; }
+        .btn-primary:hover { background:var(--primary-dark); transform:translateY(-2px); box-shadow:0 6px 20px rgba(25,118,210,0.3); }
+        .btn-success { background:var(--secondary); color:white; }
+        .btn-success:hover { background:var(--secondary-dark); transform:translateY(-2px); box-shadow:0 6px 20px rgba(46,125,50,0.3); }
+        .btn-danger { background:#fc8181; color:white; }
+        .btn-danger:hover { background:#e53e3e; transform:translateY(-2px); box-shadow:0 6px 20px rgba(229,62,62,0.3); }
+        .btn-warning { background:#ed8936; color:white; }
+        .btn-warning:hover { background:#dd6b20; transform:translateY(-2px); box-shadow:0 6px 20px rgba(237,137,54,0.3); }
+        .btn-outline { background:transparent; color:var(--text-light); border:1.5px solid #e2e8f0; }
+        .btn-outline:hover { background:var(--bg-light); border-color:#cbd5e0; transform:translateY(-2px); }
+        .btn-sm { padding:6px 16px; font-size:12px; }
+        .btn-xs { padding:4px 10px; font-size:11px; }
+        .btn-pdf { background:#dc3545; color:white; }
+        .btn-pdf:hover { background:#c82333; transform:translateY(-2px); box-shadow:0 6px 20px rgba(220,53,69,0.3); }
+
+        .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px 30px; }
+        .form-grid-3 { grid-template-columns:1fr 1fr 1fr; }
+        .form-group { display:flex; flex-direction:column; gap:6px; }
+        .form-group.full-width { grid-column:1/-1; }
+        .form-group label { font-size:13px; font-weight:600; color:var(--text-dark); }
+        .form-group label .required { color:#e53e3e; margin-left:2px; }
+        .form-group input, .form-group select, .form-group textarea { padding:10px 14px; border:1.5px solid #e2e8f0; border-radius:10px; font-size:14px; font-family:inherit; transition:border-color .2s,box-shadow .2s,background .2s; background:var(--bg-light); color:var(--text-dark); }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 4px rgba(25,118,210,0.1); background:white; }
+        .form-group textarea { resize:vertical; min-height:60px; }
+        .form-actions { display:flex; gap:12px; margin-top:8px; padding-top:20px; border-top:1px solid #edf2f7; grid-column:1/-1; }
+
+        .table-wrapper { overflow-x:auto; }
+        table { width:100%; border-collapse:collapse; font-size:14px; }
+        table th { text-align:left; padding:12px; background:var(--bg-light); color:var(--text-dark); font-weight:600; border-bottom:2px solid #e2e8f0; }
+        table td { padding:12px; border-bottom:1px solid #edf2f7; }
+        table tbody tr:hover { background:rgba(241,243,246,0.6); }
+
+        .status-badge { display:inline-block; padding:2px 12px; border-radius:20px; font-size:12px; font-weight:500; }
+        .status-badge.ato { background:#fef3c7; color:#92400e; }
+        .status-badge.conselho { background:#bfdbfe; color:var(--primary-dark); }
+        .genero-badge { display:inline-block; padding:2px 10px; border-radius:12px; font-size:11px; font-weight:500; }
+        .genero-badge.masculino { background:#bfdbfe; color:#1e40af; }
+        .genero-badge.feminino { background:#fbcfe8; color:#9d174d; }
+        .genero-badge.outro { background:#e9d5ff; color:#6b21a8; }
+        .tipo-badge { display:inline-block; padding:2px 10px; border-radius:12px; font-size:11px; font-weight:500; }
+        .tipo-badge.conselho { background:#bfdbfe; color:var(--primary-dark); }
+        .tipo-badge.ato { background:#fef3c7; color:#92400e; }
+        .alert-warning { background:var(--warning-bg); color:#92400e; border:1px solid var(--warning-border); }
+        .alert-danger { background:var(--danger-bg); color:#991b1b; border:1px solid var(--danger-border); }
+
+        .menu-toggle { display:none; background:none; border:none; font-size:24px; color:var(--text-dark); cursor:pointer; padding:4px; }
+        .sidebar-overlay { display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.4); z-index:999; }
+        .page-section { display:none; }
+        .page-section.active { display:block; }
+
+        .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:16px; margin-bottom:24px; }
+        .stat-card { background:white; border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); border-left:4px solid var(--primary); transition:transform .2s,box-shadow .2s; }
+        .stat-card:hover { transform:translateY(-4px); box-shadow:0 8px 25px rgba(0,0,0,0.08); }
+        .stat-card .stat-number { font-size:28px; font-weight:700; color:var(--primary-dark); }
+        .stat-card .stat-label { font-size:13px; color:var(--text-light); margin-top:2px; }
+        .stat-card .stat-sub { font-size:11px; color:#a0aec0; margin-top:4px; }
+        .stat-card.warning { border-left-color:#ed8936; }
+        .stat-card.success { border-left-color:var(--secondary); }
+        .stat-card.purple { border-left-color:#9f7aea; }
+        .stat-card.pink { border-left-color:#ed64a6; }
+        .stat-card.teal { border-left-color:#38b2ac; }
+        .stat-card.cyan { border-left-color:#00b5d8; }
+
+        .chart-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; }
+        .chart-card { background:white; border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); }
+        .chart-card h4 { font-size:14px; color:var(--text-dark); margin-bottom:12px; }
+        .chart-bar { display:flex; flex-direction:column; gap:6px; }
+        .chart-bar-item { display:flex; align-items:center; gap:10px; }
+        .chart-bar-item .label { width:80px; font-size:12px; color:var(--text-light); flex-shrink:0; }
+        .chart-bar-item .bar-track { flex:1; height:20px; background:#edf2f7; border-radius:10px; overflow:hidden; }
+        .chart-bar-item .bar-fill { height:100%; border-radius:10px; transition:width .6s ease; }
+        .chart-bar-item .bar-value { width:40px; font-size:12px; font-weight:600; color:var(--text-dark); text-align:right; }
+
+        .alert { padding:12px 16px; border-radius:10px; margin-bottom:16px; display:none; }
+        .alert.show { display:block; }
+        .alert-success { background:#d1fae5; color:#065f46; border:1px solid #a7f3d0; }
+        .alert-danger { background:#fee2e2; color:#991b1b; border:1px solid #fecaca; }
+        .alert-info { background:#bfdbfe; color:var(--primary-dark); border:1px solid #93c5fd; }
+
+        .tab-group { display:flex; gap:8px; margin-bottom:16px; border-bottom:2px solid #e2e8f0; padding-bottom:8px; }
+        .tab-btn { padding:8px 20px; border:none; background:transparent; font-weight:600; font-size:14px; color:#a0aec0; cursor:pointer; border-radius:8px; transition:all .2s; }
+        .tab-btn:hover { background:var(--bg-light); color:var(--text-dark); }
+        .tab-btn.active { background:var(--primary); color:white; }
+        .tab-content { display:none; }
+        .tab-content.active { display:block; }
+
+        .search-box { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+        .search-box input { padding:8px 14px; border:1.5px solid #e2e8f0; border-radius:10px; font-size:14px; min-width:200px; background:var(--bg-light); transition:all .2s; }
+        .search-box input:focus { outline:none; border-color:var(--primary); background:white; box-shadow:0 0 0 4px rgba(25,118,210,0.1); }
+
+        .export-buttons { display:flex; gap:8px; flex-wrap:wrap; }
+        .upload-btn-wrapper { position:relative; overflow:hidden; display:inline-block; }
+        .upload-btn-wrapper input[type=file] { position:absolute; left:0; top:0; opacity:0; width:100%; height:100%; cursor:pointer; }
+
+        .modal-overlay { display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:2000; align-items:center; justify-content:center; }
+        .modal-overlay.active { display:flex; }
+        .modal { background:white; border-radius:var(--radius); max-width:800px; width:95%; max-height:90vh; overflow-y:auto; padding:30px; box-shadow:0 20px 60px rgba(0,0,0,0.3); }
+        .modal h2 { color:var(--primary-dark); margin-bottom:20px; }
+        .modal .close-modal { float:right; background:none; border:none; font-size:28px; cursor:pointer; color:#a0aec0; }
+        .modal .close-modal:hover { color:var(--text-dark); }
+        .modal .form-group { margin-bottom:15px; }
+
+        .map-container { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:15px 0; }
+        .map-item { display:flex; align-items:center; gap:10px; }
+        .map-item select { padding:6px 10px; border-radius:8px; border:1.5px solid #e2e8f0; background:var(--bg-light); }
+
+        @media (max-width:768px) {
+            .sidebar { transform:translateX(-100%); }
+            .sidebar.open { transform:translateX(0); }
+            .sidebar-overlay.active { display:block; }
+            .main-content { margin-left:0; }
+            .menu-toggle { display:block; }
+            .topbar { padding:12px 16px; }
+            .topbar .user-info .name { display:none; }
+            .content { padding:16px; }
+            .form-grid { grid-template-columns:1fr; }
+            .form-grid-3 { grid-template-columns:1fr; }
+            .form-actions { flex-direction:column; }
+            .form-actions .btn { width:100%; justify-content:center; }
+            .chart-grid { grid-template-columns:1fr; }
+            .stats-grid { grid-template-columns:1fr 1fr; }
+            .tab-group { flex-wrap:wrap; }
+            .tab-btn { flex:1; text-align:center; padding:8px 12px; font-size:12px; }
+            .search-box input { min-width:150px; }
+            .login-card { padding:30px 20px; }
+            .modal { padding:20px; }
+            .map-container { grid-template-columns:1fr; }
+        }
+        @media (max-width:480px) {
+            .stats-grid { grid-template-columns:1fr; }
+            .card-header { flex-direction:column; align-items:flex-start; }
+            .sidebar-brand .brand-text .name { font-size:16px; }
+        }
+        .sidebar::-webkit-scrollbar { width:4px; }
+        .sidebar::-webkit-scrollbar-track { background:transparent; }
+        .sidebar::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.2); border-radius:10px; }
+    </style>
+</head>
+<body>
+
+    <!-- ===== LOGIN ===== -->
+    <div class="login-container" id="loginScreen">
+        <div class="login-card">
+            <svg class="logo-svg" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="100" cy="100" r="90" fill="#F1F3F6" stroke="#1976D2" stroke-width="4"/>
+                <path d="M100 20 L140 40 L140 80 C140 120 120 150 100 170 C80 150 60 120 60 80 L60 40 L100 20Z" fill="#0D47A1" opacity="0.9"/>
+                <path d="M100 30 L132 46 L132 80 C132 114 114 142 100 158 C86 142 68 114 68 80 L68 46 L100 30Z" fill="#1976D2"/>
+                <circle cx="100" cy="70" r="14" fill="#66BB6A"/>
+                <rect x="86" y="84" width="28" height="30" rx="6" fill="#66BB6A"/>
+                <rect x="80" y="114" width="12" height="28" rx="4" fill="#66BB6A"/>
+                <rect x="108" y="114" width="12" height="28" rx="4" fill="#66BB6A"/>
+                <path d="M40 130 L70 115 L100 130 L130 115 L160 130 L160 140 L130 130 L100 140 L70 130 L40 140 L40 130Z" fill="#2E7D32" opacity="0.8"/>
+                <rect x="44" y="128" width="4" height="22" fill="#2E7D32"/>
+                <rect x="72" y="118" width="4" height="22" fill="#2E7D32"/>
+                <rect x="96" y="128" width="4" height="22" fill="#2E7D32"/>
+                <rect x="124" y="118" width="4" height="22" fill="#2E7D32"/>
+                <rect x="152" y="128" width="4" height="22" fill="#2E7D32"/>
+            </svg>
+            <h1>SIGACTPAR</h1>
+            <p class="subtitle">Sistema Integrado de Gestão de Atendimentos<br>Conselho Tutelar do Paranoá</p>
+            <form id="loginForm">
+                <div class="form-group"><label>Seu nome <span class="required">*</span></label><input type="text" id="loginUser" placeholder="Digite seu nome" value="Administrador" required></div>
+                <div class="form-group"><label>Senha</label><input type="password" id="loginPass" placeholder="Digite sua senha" value="123456" required></div>
+                <div class="login-options"><label><input type="checkbox" checked> Lembrar acesso</label><a href="#">Esqueceu sua senha?</a></div>
+                <button type="submit" class="btn-login">ENTRAR</button>
+            </form>
+            <div class="login-divider"><hr> OU <hr></div>
+            <button class="btn-cert" onclick="alert('Acesso com certificado digital (simulação)')">Acessar com certificado digital</button>
+            <div class="login-footer"><strong>SIGACTPAR</strong> © 2026<br><span class="version">Sistema Integrado de Gestão de Atendimentos do Conselho Tutelar do Paranoá • Versão 1.0.0</span></div>
+        </div>
+    </div>
+
+    <!-- ===== SISTEMA ===== -->
+    <div class="app-container" id="appContainer">
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <svg class="logo-svg-mini" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="45" fill="#F1F3F6" stroke="#1976D2" stroke-width="2"/>
+                    <path d="M50 10 L70 20 L70 40 C70 60 60 75 50 85 C40 75 30 60 30 40 L30 20 L50 10Z" fill="#0D47A1" opacity="0.9"/>
+                    <circle cx="50" cy="35" r="7" fill="#66BB6A"/>
+                    <rect x="43" y="42" width="14" height="15" rx="3" fill="#66BB6A"/>
+                    <path d="M20 65 L35 57.5 L50 65 L65 57.5 L80 65 L80 70 L65 65 L50 70 L35 65 L20 70 L20 65Z" fill="#2E7D32"/>
+                </svg>
+                <div class="brand-text"><span class="name">SIGACTPAR</span><span class="sub">Conselho Tutelar do Paranoá</span></div>
+            </div>
+            <div class="sidebar-menu">
+                <div class="menu-label">Navegação</div>
+                <a href="#" data-page="dashboard" class="active"><span class="icon">📊</span> Dashboard</a>
+                <a href="#" data-page="criancas"><span class="icon">👶</span> Crianças <span class="badge" id="totalCriancas">0</span></a>
+                <a href="#" data-page="atendimentos"><span class="icon">📋</span> Atendimentos <span class="badge" id="totalAtendimentos">0</span></a>
+                <a href="#" data-page="ocorrencias"><span class="icon">⚡</span> Ocorrências <span class="badge" id="totalOcorrencias">0</span></a>
+                <div class="menu-label" style="margin-top:16px;">Administração</div>
+                <a href="#" data-page="conselheiros"><span class="icon">👥</span> Conselheiros</a>
+                <a href="#" data-page="relatorios"><span class="icon">📁</span> Relatórios</a>
+                <a href="#" data-page="configuracoes"><span class="icon">⚙️</span> Configurações</a>
+            </div>
+        </nav>
+
+        <div class="main-content">
+            <header class="topbar">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <button class="menu-toggle" id="menuToggle">☰</button>
+                    <span class="page-title" id="pageTitle">📊 Dashboard</span>
+                </div>
+                <div class="user-info">
+                    <span class="name" id="nomeUsuarioTopbar">Carregando...</span>
+                    <span class="user-label" id="userLabelTopbar">👤 Conectado</span>
+                    <div class="avatar" id="avatarTopbar">A</div>
+                    <button class="btn-logout" onclick="logout()">🚪 Sair</button>
+                </div>
+            </header>
+
+            <div class="content">
+
+                <!-- DASHBOARD -->
+                <div class="page-section active" id="page-dashboard">
+                    <div id="alertMaiores18" style="display:none;" class="alert alert-danger">
+                        <strong>⚠️ Atenção!</strong> Existem crianças cadastradas com <strong>18 anos ou mais</strong>.
+                        <ul id="listaMaiores18" style="margin-top:8px;list-style:none;padding-left:0;"></ul>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-card"><div class="stat-number" id="dashTotalCriancas">0</div><div class="stat-label">👶 Crianças</div></div>
+                        <div class="stat-card warning"><div class="stat-number" id="dashTotalAtendimentos">0</div><div class="stat-label">📋 Atos Adm.</div></div>
+                        <div class="stat-card success"><div class="stat-number" id="dashAtendimentosHoje">0</div><div class="stat-label">📅 Hoje</div></div>
+                        <div class="stat-card purple"><div class="stat-number" id="dashAtendimentosMes">0</div><div class="stat-label">📆 Mês</div></div>
+                        <div class="stat-card cyan"><div class="stat-number" id="dashAtendimentosAno">0</div><div class="stat-label">📈 Ano</div></div>
+                        <div class="stat-card pink"><div class="stat-number" id="dashAcompanhamentos">0</div><div class="stat-label">👥 Acompanhamentos</div></div>
+                        <div class="stat-card teal"><div class="stat-number" id="dashTotalOcorrencias">0</div><div class="stat-label">⚡ Ocorrências</div></div>
+                    </div>
+                    <div class="chart-grid">
+                        <div class="chart-card"><h4>📊 Atendimentos por Assunto</h4><div class="chart-bar" id="chartAssuntosAtendimentos"></div></div>
+                        <div class="chart-card"><h4>📍 Atendimentos por Cidade</h4><div class="chart-bar" id="chartCidadesAtendimentos"></div></div>
+                        <div class="chart-card"><h4>📌 Tipo de Atendimento</h4><div class="chart-bar" id="chartTipoAtendimento"></div></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h3>📋 Últimos Atendimentos</h3></div>
+                        <div class="card-body">
+                            <div class="table-wrapper"><table><thead><tr><th>Data</th><th>Nome</th><th>Cidade</th><th>Assunto</th><th>Tipo</th></tr></thead><tbody id="dashTableBody"><tr><td colspan="5" style="text-align:center;color:#a0aec0;">Nenhum</td></tr></tbody></table></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== ATENDIMENTOS ===== -->
+                <div class="page-section" id="page-atendimentos">
+                    <div class="alert alert-success" id="alertAtoSuccess">✅ Atendimento registrado!</div>
+                    <div class="alert alert-danger" id="alertAtoError">❌ Preencha todos os campos.</div>
+
+                    <div class="card">
+                        <div class="card-header"><h3>📋 Registrar Ato de Atendimento</h3><span style="font-size:12px;color:#a0aec0;">Registro administrativo</span></div>
+                        <div class="card-body">
+                            <form id="formAtendimento" novalidate>
+                                <div class="form-grid form-grid-3">
+                                    <div class="form-group"><label>Protocolo</label><input type="text" id="protocoloAto" readonly></div>
+                                    <div class="form-group"><label>Data <span class="required">*</span></label><input type="date" id="dataAto" required></div>
+                                    <div class="form-group"><label>Nome <span class="required">*</span></label><input type="text" id="nomeAto" placeholder="Nome completo" required></div>
+                                    <div class="form-group"><label>Endereço <span class="required">*</span></label><input type="text" id="enderecoAto" placeholder="Rua, número, bairro" required></div>
+                                    <div class="form-group"><label>Cidade <span class="required">*</span></label><input type="text" id="cidadeAto" placeholder="Cidade" required></div>
+                                    <div class="form-group full-width"><label>Assunto <span class="required">*</span></label>
+                                        <select id="assuntoAto" required>
+                                            <option value="">Selecione...</option>
+                                            <option value="Informação/Consulta">Informação/Consulta</option>
+                                            <option value="Encaminhamento social">Encaminhamento social</option>
+                                            <option value="Orientação familiar">Orientação familiar</option>
+                                            <option value="Solicitação de vaga">Solicitação de vaga</option>
+                                            <option value="Documentação">Documentação</option>
+                                            <option value="Denúncia verbal">Denúncia verbal</option>
+                                            <option value="Acolhimento inicial">Acolhimento inicial</option>
+                                            <option value="Outro">Outro</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group full-width" id="campoOutroAssuntoAto" style="display:none;"><label>Especificar assunto <span class="required">*</span></label><input type="text" id="outroAssuntoAto" placeholder="Descreva o assunto..."></div>
+                                    <div class="form-group full-width"><label>Observações</label><textarea id="observacoesAto" placeholder="Anotações..."></textarea></div>
+                                    <div class="form-actions">
+                                        <button type="submit" class="btn btn-warning">💾 Registrar</button>
+                                        <button type="button" class="btn btn-outline" id="btnResetarAtendimento">🔄 Resetar</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>📋 Histórico de Atendimentos</h3>
+                            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                                <span style="font-size:14px;color:#a0aec0;" id="contadorAtendimentos">Total: 0</span>
+                                <button class="btn btn-danger btn-sm" onclick="limparTodosAtendimentos()">🗑️ Limpar Todos</button>
+                                <div class="export-buttons">
+                                    <div class="upload-btn-wrapper"><button class="btn btn-sm btn-primary">📤 Importar Excel</button><input type="file" accept=".xlsx,.xls,.csv" onchange="importarAtendimentos(event)"></div>
+                                    <div class="upload-btn-wrapper"><button class="btn btn-sm btn-pdf">📄 Importar PDF</button><input type="file" accept=".pdf" onchange="importarPDFAtendimentos(event)"></div>
+                                    <button class="btn btn-success btn-sm" onclick="exportarExcelAtendimentos()">📊 Excel</button>
+                                    <button class="btn btn-primary btn-sm" onclick="exportarPDFAtendimentos()">📄 PDF</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="tab-group">
+                                <button class="tab-btn active" data-tab="todos">📋 Todos</button>
+                                <button class="tab-btn" data-tab="atos">📝 Atos Adm.</button>
+                                <button class="tab-btn" data-tab="conselho">⚖️ Conselho</button>
+                            </div>
+                            <div class="search-box" style="margin-bottom:12px;">
+                                <input type="text" id="pesquisaAtendimentos" placeholder="🔍 Pesquisar... (nome, cidade, assunto)" oninput="filtrarAtendimentos()">
+                            </div>
+                            <div class="tab-content active" id="tab-todos">
+                                <div class="table-wrapper"><table><thead><tr><th>#</th><th>Protocolo</th><th>Data</th><th>Nome</th><th>Cidade</th><th>Assunto</th><th>Tipo</th><th>Ações</th></tr></thead><tbody id="tabelaAtendimentosTodos"><tr><td colspan="8" style="text-align:center;color:#a0aec0;">Nenhum</td></tr></tbody></table></div>
+                            </div>
+                            <div class="tab-content" id="tab-atos">
+                                <div class="table-wrapper"><table><thead><tr><th>#</th><th>Protocolo</th><th>Data</th><th>Nome</th><th>Cidade</th><th>Assunto</th><th>Ações</th></tr></thead><tbody id="tabelaAtendimentosAtos"><tr><td colspan="7" style="text-align:center;color:#a0aec0;">Nenhum Ato</td></tr></tbody></table></div>
+                            </div>
+                            <div class="tab-content" id="tab-conselho">
+                                <div class="table-wrapper"><table><thead><tr><th>#</th><th>Data</th><th>Nome</th><th>Cidade</th><th>Assunto</th><th>Conselheiro</th><th>Ações</th></tr></thead><tbody id="tabelaAtendimentosConselho"><tr><td colspan="7" style="text-align:center;color:#a0aec0;">Nenhum</td></tr></tbody></table></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== CRIANÇAS ===== -->
+                <div class="page-section" id="page-criancas">
+                    <div class="alert alert-success" id="alertSuccess">✅ Cadastrado!</div>
+                    <div class="alert alert-danger" id="alertError">❌ Preencha todos os campos.</div>
+                    <div class="alert alert-danger" id="alertIdadeError">❌ Não é permitido cadastrar crianças com 18 anos ou mais.</div>
+
+                    <div class="card">
+                        <div class="card-header"><h3>👶 Cadastrar Criança / Adolescente</h3><button class="btn btn-outline btn-sm" id="btnLimparForm">Limpar</button></div>
+                        <div class="card-body">
+                            <form id="formCrianca" novalidate>
+                                <div class="form-grid">
+                                    <div class="form-group"><label>DATA CADASTRO <span class="required">*</span></label><input type="date" id="dataCadastro" required></div>
+                                    <div class="form-group"><label>Nº PROCES <span style="font-size:11px;color:#a0aec0;">(Último: <span id="ultimoNumeroLetra">-</span>)</span></label>
+                                        <input type="text" id="numProcesso" placeholder="Ex: R-5">
+                                    </div>
+                                    <div class="form-group full-width"><label>NOME DA CRIANÇA / ADOLESCENTE <span class="required">*</span></label><input type="text" id="nomeCrianca" placeholder="Nome completo" required></div>
+                                    <div class="form-group"><label>DATA NASC <span class="required">*</span></label><input type="date" id="dataNascimento" required></div>
+                                    <div class="form-group"><label>NOME DO RESPONSÁVEL <span class="required">*</span></label><input type="text" id="responsavel" placeholder="Nome do responsável" required></div>
+                                    <div class="form-group full-width"><label>ENDEREÇO <span class="required">*</span></label><input type="text" id="endereco" placeholder="Rua, número, bairro" required></div>
+                                    <div class="form-group"><label>CIDADE <span class="required">*</span></label><input type="text" id="cidade" placeholder="Cidade" required></div>
+                                    <div class="form-group"><label>ASSUNTO <span class="required">*</span></label>
+                                        <select id="assunto" required>
+                                            <option value="">Selecione...</option>
+                                            <option value="Violência física">Violência física</option>
+                                            <option value="Violência psicológica">Violência psicológica</option>
+                                            <option value="Violência sexual">Violência sexual</option>
+                                            <option value="Negligência">Negligência</option>
+                                            <option value="Abandono">Abandono</option>
+                                            <option value="Trabalho infantil">Trabalho infantil</option>
+                                            <option value="Acolhimento institucional">Acolhimento institucional</option>
+                                            <option value="Guarda/custódia">Guarda/custódia</option>
+                                            <option value="Visitação">Visitação</option>
+                                            <option value="Outro">Outro</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group"><label>CONSELHEIRO <span class="required">*</span></label>
+                                        <select id="conselheiro" required>
+                                            <option value="">Selecione...</option>
+                                            <option value="Conselheiro(a) 1">Conselheiro(a) 1</option>
+                                            <option value="Conselheiro(a) 2">Conselheiro(a) 2</option>
+                                            <option value="Conselheiro(a) 3">Conselheiro(a) 3</option>
+                                            <option value="Conselheiro(a) 4">Conselheiro(a) 4</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group"><label>PROCESSO SEI Nº</label><input type="text" id="processoSei" placeholder="Número do processo SEI"></div>
+                                    <div class="form-group"><label>Gênero <span class="required">*</span></label>
+                                        <select id="genero" required>
+                                            <option value="">Selecione...</option>
+                                            <option value="Masculino">Masculino</option>
+                                            <option value="Feminino">Feminino</option>
+                                            <option value="Outro">Outro (autodeclaração)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" id="campoOutroGenero" style="display:none;"><label>Como se declara? <span class="required">*</span></label><input type="text" id="outroGenero" placeholder="Ex: Não-binário..."></div>
+                                    <div class="form-group"><label>Irmãos</label><input type="text" id="irmaos" placeholder="Nomes dos irmãos (separados por vírgula)"></div>
+                                    <div class="form-group"><label>Pasta</label><input type="text" id="pasta" placeholder="Preenchido automaticamente" readonly style="background:#e9ecef;"></div>
+                                    <div class="form-group full-width"><label>Observações</label><textarea id="observacoes" placeholder="Anotações..."></textarea></div>
+                                    <div class="form-group full-width" id="campoOutroAssunto" style="display:none;"><label>Especificar assunto <span class="required">*</span></label><input type="text" id="outroAssunto" placeholder="Descreva o assunto..."></div>
+                                    <div class="form-actions">
+                                        <button type="submit" class="btn btn-success">💾 Salvar</button>
+                                        <button type="button" class="btn btn-outline" id="btnResetarCrianca">🔄 Resetar</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>📋 Crianças Cadastradas</h3>
+                            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                                <span style="font-size:14px;color:#a0aec0;" id="contadorLista">Total: 0</span>
+                                <div class="export-buttons">
+                                    <div class="upload-btn-wrapper"><button class="btn btn-sm btn-primary">📤 Importar Excel</button><input type="file" accept=".xlsx,.xls,.csv" onchange="importarCriancas(event)"></div>
+                                    <div class="upload-btn-wrapper"><button class="btn btn-sm btn-pdf">📄 Importar PDF</button><input type="file" accept=".pdf" onchange="importarPDFCriancas(event)"></div>
+                                    <button class="btn btn-success btn-sm" onclick="exportarExcelCriancas()">📊 Excel</button>
+                                    <button class="btn btn-primary btn-sm" onclick="exportarPDFCriancas()">📄 PDF</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="search-box" style="margin-bottom:12px;">
+                                <input type="text" id="pesquisaCriancas" placeholder="🔍 Pesquisar... (nome, responsável, cidade)" oninput="filtrarCriancas()">
+                            </div>
+                            <div class="table-wrapper">
+                                <table>
+                                    <thead><tr><th>#</th><th>Pasta</th><th>Nº Processo</th><th>Nome</th><th>Idade</th><th>Responsável</th><th>Cidade</th><th>Assunto</th><th>Conselheiro</th><th>Alterado por</th><th>Ações</th></tr></thead>
+                                    <tbody id="tabelaCriancas"><tr><td colspan="11" style="text-align:center;color:#a0aec0;">Nenhuma criança</td></tr></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== OCORRÊNCIAS ===== -->
+                <div class="page-section" id="page-ocorrencias">
+                    <div class="card">
+                        <div class="card-header"><h3>⚡ Registrar Ocorrência</h3></div>
+                        <div class="card-body">
+                            <form id="formOcorrencia">
+                                <div class="form-grid form-grid-3">
+                                    <div class="form-group"><label>Protocolo</label><input type="text" id="protocolo" readonly></div>
+                                    <div class="form-group"><label>Data <span class="required">*</span></label><input type="date" id="dataOcorrencia" required></div>
+                                    <div class="form-group"><label>Nome <span class="required">*</span></label><input type="text" id="nomeOcorrencia" placeholder="Nome" required></div>
+                                    <div class="form-group"><label>Status <span class="required">*</span></label>
+                                        <select id="statusOcorrencia" required>
+                                            <option value="Pendente">Pendente</option>
+                                            <option value="Em andamento">Em andamento</option>
+                                            <option value="Resolvido">Resolvido</option>
+                                            <option value="Arquivado">Arquivado</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group"><label>Prioridade <span class="required">*</span></label>
+                                        <select id="prioridadeOcorrencia" required>
+                                            <option value="Baixa">Baixa</option>
+                                            <option value="Média">Média</option>
+                                            <option value="Alta">Alta</option>
+                                            <option value="Urgente">Urgente</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group full-width"><label>Descrição <span class="required">*</span></label><textarea id="descricaoOcorrencia" placeholder="Detalhes..." required></textarea></div>
+                                    <div class="form-actions">
+                                        <button type="submit" class="btn btn-danger">⚡ Registrar</button>
+                                        <button type="reset" class="btn btn-outline">🔄 Resetar</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h3>📋 Lista de Ocorrências</h3><span style="font-size:14px;color:#a0aec0;" id="contadorOcorrencias">Total: 0</span></div>
+                        <div class="card-body">
+                            <div class="search-box" style="margin-bottom:12px;">
+                                <input type="text" id="pesquisaOcorrencias" placeholder="🔍 Pesquisar... (nome, status)" oninput="filtrarOcorrencias()">
+                            </div>
+                            <div class="table-wrapper">
+                                <table><thead><tr><th>Protocolo</th><th>Nome</th><th>Data</th><th>Status</th><th>Prioridade</th><th>Ações</th></tr></thead>
+                                <tbody id="tabelaOcorrencias"><tr><td colspan="6" style="text-align:center;color:#a0aec0;">Nenhuma</td></tr></tbody></table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== CONSELHEIROS ===== -->
+                <div class="page-section" id="page-conselheiros">
+                    <div class="card">
+                        <div class="card-header"><h3>👥 Conselheiros</h3><button class="btn btn-primary btn-sm" onclick="alert('Novo conselheiro')">+ Novo</button></div>
+                        <div class="card-body">
+                            <div class="table-wrapper">
+                                <table><thead><tr><th>Nome</th><th>E-mail</th><th>Telefone</th><th>Ações</th></tr></thead>
+                                <tbody id="tabelaConselheiros">
+                                    <tr><td>Conselheiro(a) 1</td><td>conselheiro1@conselho.com</td><td>(61) 99999-1111</td><td><button class="btn btn-primary btn-xs" onclick="editarConselheiro(1)">Editar</button></td></tr>
+                                    <tr><td>Conselheiro(a) 2</td><td>conselheiro2@conselho.com</td><td>(61) 99999-2222</td><td><button class="btn btn-primary btn-xs" onclick="editarConselheiro(2)">Editar</button></td></tr>
+                                </tbody></table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== RELATÓRIOS ===== -->
+                <div class="page-section" id="page-relatorios">
+                    <div class="card"><div class="card-header"><h3>📁 Relatórios</h3></div><div class="card-body"><p>Gerar relatórios personalizados.</p><button class="btn btn-success" onclick="alert('PDF gerado (simulação)')">📄 Gerar PDF</button><button class="btn btn-primary" onclick="alert('Excel gerado (simulação)')">📊 Exportar Excel</button></div></div>
+                </div>
+
+                <!-- ===== CONFIGURAÇÕES ===== -->
+                <div class="page-section" id="page-configuracoes">
+                    <div class="card"><div class="card-header"><h3>⚙️ Configurações</h3></div><div class="card-body"><p>Configurações do sistema (em desenvolvimento).</p><div class="form-group"><label>Notificações por e-mail</label><input type="checkbox" checked> Ativar</div><button class="btn btn-primary" onclick="alert('Configurações salvas!')">💾 Salvar</button></div></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL DE IMPORTAÇÃO EXCEL ===== -->
+    <div class="modal-overlay" id="modalImportacao">
+        <div class="modal" style="max-width:900px;">
+            <button class="close-modal" onclick="fecharModalImportacao()">&times;</button>
+            <h2>📤 Importar Excel</h2>
+            <p>Mapeie as colunas da planilha para os campos do sistema.</p>
+            <div id="importMapContainer" class="map-container"></div>
+            <button class="btn btn-success" onclick="confirmarImportacao()">✅ Confirmar Importação</button>
+            <button class="btn btn-outline" onclick="fecharModalImportacao()">Cancelar</button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // SESSÃO DO USUÁRIO
+        // ============================================================
+        let usuarioLogado = '';
+
+        function getUsuarioLogado() {
+            return usuarioLogado || sessionStorage.getItem('usuarioLogado') || 'Administrador';
+        }
+
+        function setUsuarioLogado(nome) {
+            usuarioLogado = nome;
+            sessionStorage.setItem('usuarioLogado', nome);
+            document.getElementById('nomeUsuarioTopbar').textContent = nome;
+            document.getElementById('avatarTopbar').textContent = nome.charAt(0).toUpperCase();
+        }
+
+        // ============================================================
+        // BANCO DE DADOS
+        // ============================================================
+        let criancas = [];
+        let atendimentos = [];
+        let ocorrencias = [];
+        let conselheiros = [
+            { id: 1, nome: 'Conselheiro(a) 1', email: 'conselheiro1@conselho.com', telefone: '(61) 99999-1111' },
+            { id: 2, nome: 'Conselheiro(a) 2', email: 'conselheiro2@conselho.com', telefone: '(61) 99999-2222' }
+        ];
+        let idCounter = 1, idAtoCounter = 1, idOcorrenciaCounter = 1;
+        let editandoId = null;
+        let editandoTipo = null;
+        let dadosImportados = [];
+        let tipoImportacao = 'criancas';
+        let ultimoNumeroPorLetra = {};
+
+        // Elementos
+        const formCrianca = document.getElementById('formCrianca');
+        const formAtendimento = document.getElementById('formAtendimento');
+        const formOcorrencia = document.getElementById('formOcorrencia');
+        const tabelaCriancas = document.getElementById('tabelaCriancas');
+        const tabelaAtendimentosTodos = document.getElementById('tabelaAtendimentosTodos');
+        const tabelaAtendimentosAtos = document.getElementById('tabelaAtendimentosAtos');
+        const tabelaAtendimentosConselho = document.getElementById('tabelaAtendimentosConselho');
+        const tabelaOcorrencias = document.getElementById('tabelaOcorrencias');
+        const dashTable = document.getElementById('dashTableBody');
+
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // ===== PERSISTÊNCIA =====
+        function salvarDados() {
+            localStorage.setItem('criancas', JSON.stringify(criancas));
+            localStorage.setItem('atendimentos', JSON.stringify(atendimentos));
+            localStorage.setItem('ocorrencias', JSON.stringify(ocorrencias));
+            localStorage.setItem('conselheiros', JSON.stringify(conselheiros));
+            localStorage.setItem('idCounter', idCounter);
+            localStorage.setItem('idAtoCounter', idAtoCounter);
+            localStorage.setItem('idOcorrenciaCounter', idOcorrenciaCounter);
+            localStorage.setItem('ultimoNumeroPorLetra', JSON.stringify(ultimoNumeroPorLetra));
+        }
+
+        function carregarDados() {
+            const c = localStorage.getItem('criancas');
+            const a = localStorage.getItem('atendimentos');
+            const o = localStorage.getItem('ocorrencias');
+            const co = localStorage.getItem('conselheiros');
+            const u = localStorage.getItem('ultimoNumeroPorLetra');
+            if (c) criancas = JSON.parse(c);
+            if (a) atendimentos = JSON.parse(a);
+            if (o) ocorrencias = JSON.parse(o);
+            if (co) conselheiros = JSON.parse(co);
+            if (u) ultimoNumeroPorLetra = JSON.parse(u);
+            idCounter = parseInt(localStorage.getItem('idCounter')) || 1;
+            idAtoCounter = parseInt(localStorage.getItem('idAtoCounter')) || 1;
+            idOcorrenciaCounter = parseInt(localStorage.getItem('idOcorrenciaCounter')) || 1;
+        }
+
+        // ===== UTILITÁRIOS =====
+        function getPasta(nome) {
+            if (!nome) return '';
+            const letra = nome.trim().charAt(0).toUpperCase();
+            if (letra >= 'A' && letra <= 'Z') return letra;
+            return 'OUT';
+        }
+
+        function calcularIdade(dataNasc) {
+            const hoje = new Date();
+            const nasc = new Date(dataNasc + 'T00:00:00');
+            let idade = hoje.getFullYear() - nasc.getFullYear();
+            const mes = hoje.getMonth() - nasc.getMonth();
+            if (mes < 0 || (mes === 0 && hoje.getDate() < nasc.getDate())) idade--;
+            return idade;
+        }
+
+        function formatarData(data) {
+            if (!data) return '-';
+            const d = new Date(data + 'T00:00:00');
+            return d.toLocaleDateString('pt-BR');
+        }
+
+        function hoje() { return new Date().toISOString().split('T')[0]; }
+        function mesmoDia(d1, d2) { return d1 === d2; }
+        function mesmoMes(d1, d2) {
+            const a = new Date(d1 + 'T00:00:00');
+            const b = new Date(d2 + 'T00:00:00');
+            return a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear();
+        }
+        function mesmoAno(d1, d2) {
+            const a = new Date(d1 + 'T00:00:00');
+            const b = new Date(d2 + 'T00:00:00');
+            return a.getFullYear() === b.getFullYear();
+        }
+
+        function getGeneroLabel(c) {
+            if (c.genero === 'Outro') return c.outroGenero || 'Outro';
+            return c.genero;
+        }
+        function getGeneroClasse(g) {
+            if (g === 'Masculino') return 'masculino';
+            if (g === 'Feminino') return 'feminino';
+            return 'outro';
+        }
+
+        function gerarProtocoloAto() {
+            const ano = new Date().getFullYear();
+            const seq = String(idAtoCounter).padStart(3, '0');
+            return `ATO-${ano}-${seq}`;
+        }
+        function gerarProtocoloOcorrencia() {
+            const ano = new Date().getFullYear();
+            const seq = String(idOcorrenciaCounter).padStart(3, '0');
+            return `#OC-${ano}-${seq}`;
+        }
+
+        function obterProximoNumero(letra) {
+            if (!letra) return 1;
+            if (!ultimoNumeroPorLetra[letra]) {
+                const existentes = criancas.filter(c => c.pasta === letra);
+                if (existentes.length > 0) {
+                    const maxNum = Math.max(...existentes.map(c => {
+                        const partes = c.numProcesso.split('-');
+                        return partes.length === 2 ? parseInt(partes[1]) : 0;
+                    }));
+                    ultimoNumeroPorLetra[letra] = maxNum;
+                } else {
+                    ultimoNumeroPorLetra[letra] = 0;
+                }
+            }
+            return ultimoNumeroPorLetra[letra] + 1;
+        }
+
+        function atualizarSugestaoNumero() {
+            const nome = document.getElementById('nomeCrianca').value.trim();
+            const letra = getPasta(nome);
+            const campoPasta = document.getElementById('pasta');
+            const campoNum = document.getElementById('numProcesso');
+            const campoUltimo = document.getElementById('ultimoNumeroLetra');
+
+            if (letra) {
+                campoPasta.value = letra;
+                const proximo = obterProximoNumero(letra);
+                const ultimo = proximo - 1;
+                campoUltimo.textContent = ultimo > 0 ? `${letra}-${ultimo}` : 'Nenhum';
+                if (!editandoId && !campoNum.value.trim()) {
+                    campoNum.value = `${letra}-${proximo}`;
+                }
+            } else {
+                campoPasta.value = '';
+                campoUltimo.textContent = '-';
+            }
+        }
+
+        // ===== FUNÇÃO PARA RESETAR O FORMULÁRIO DE CRIANÇA =====
+        function resetarFormularioCrianca() {
+            formCrianca.reset();
+            document.getElementById('dataCadastro').value = hoje();
+            document.getElementById('campoOutroGenero').style.display = 'none';
+            document.getElementById('campoOutroAssunto').style.display = 'none';
+            document.getElementById('pasta').value = '';
+            document.getElementById('numProcesso').value = '';
+            document.getElementById('ultimoNumeroLetra').textContent = '-';
+            document.getElementById('alertSuccess').classList.remove('show');
+            document.getElementById('alertError').classList.remove('show');
+            document.getElementById('alertIdadeError').classList.remove('show');
+            editandoId = null;
+            editandoTipo = null;
+            // Força a atualização da sugestão se houver nome
+            atualizarSugestaoNumero();
+        }
+
+        // ===== FUNÇÃO PARA RESETAR O FORMULÁRIO DE ATENDIMENTO =====
+        function resetarFormularioAtendimento() {
+            formAtendimento.reset();
+            document.getElementById('dataAto').value = hoje();
+            document.getElementById('protocoloAto').value = gerarProtocoloAto();
+            document.getElementById('campoOutroAssuntoAto').style.display = 'none';
+            document.getElementById('alertAtoSuccess').classList.remove('show');
+            document.getElementById('alertAtoError').classList.remove('show');
+            editandoId = null;
+            editandoTipo = null;
+        }
+
+        // ===== LOGIN =====
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const nome = document.getElementById('loginUser').value.trim();
+            const senha = document.getElementById('loginPass').value.trim();
+            if (nome && senha) {
+                setUsuarioLogado(nome);
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('appContainer').classList.add('active');
+                iniciarSistema();
+            } else {
+                alert('Preencha seu nome e senha.');
+            }
+        });
+
+        function logout() {
+            if (confirm('Deseja realmente sair?')) {
+                sessionStorage.removeItem('usuarioLogado');
+                document.getElementById('appContainer').classList.remove('active');
+                document.getElementById('loginScreen').style.display = 'flex';
+                document.getElementById('loginUser').value = '';
+            }
+        }
+
+        // ===== INICIALIZAÇÃO =====
+        function iniciarSistema() {
+            const nomeSalvo = sessionStorage.getItem('usuarioLogado');
+            if (nomeSalvo) {
+                setUsuarioLogado(nomeSalvo);
+            } else {
+                setUsuarioLogado('Administrador');
+            }
+
+            carregarDados();
+            if (criancas.length === 0 && atendimentos.length === 0 && ocorrencias.length === 0) {
+                const user = getUsuarioLogado();
+                atendimentos = [
+                    { idAto: idAtoCounter++, protocolo: gerarProtocoloAto(), data: '2026-07-26', nome: 'Carlos Alberto Silva', endereco: 'Rua 15, 200 - Centro', cidade: 'São Paulo', assunto: 'Informação/Consulta', assuntoOutro: '', observacoes: 'Pai solicitou informações.', criadoPor: user },
+                    { idAto: idAtoCounter++, protocolo: gerarProtocoloAto(), data: '2026-07-25', nome: 'Mariana Ferreira', endereco: 'Av. Paulista, 1000 - Bela Vista', cidade: 'São Paulo', assunto: 'Encaminhamento social', assuntoOutro: '', observacoes: 'Encaminhada ao CRAS.', criadoPor: user },
+                    { idAto: idAtoCounter++, protocolo: gerarProtocoloAto(), data: '2026-07-24', nome: 'José Eduardo Santos', endereco: 'Rua das Oliveiras, 55 - Jardim América', cidade: 'Rio de Janeiro', assunto: 'Orientação familiar', assuntoOutro: '', observacoes: 'Guarda compartilhada.', criadoPor: user }
+                ];
+                criancas = [
+                    { id: idCounter++, dataCadastro: '2026-07-20', nome: 'Maria Santos', numProcesso: 'M-1', dataNasc: '2018-05-15', responsavel: 'José Santos', endereco: 'Rua das Flores, 123 - Jardim América', cidade: 'São Paulo', telefone: '(11) 98765-4321', assunto: 'Violência física', assuntoOutro: '', conselheiro: 'Conselheiro(a) 1', genero: 'Feminino', outroGenero: '', irmaos: 'Pedro, Ana', pasta: 'M', processoSei: 'SEI-2026-001', observacoes: 'Encaminhada pela escola.', criadoPor: user, atualizadoPor: user, dataAlteracao: '2026-07-20' },
+                    { id: idCounter++, dataCadastro: '2026-07-22', nome: 'João Pedro Oliveira', numProcesso: 'J-1', dataNasc: '2015-11-03', responsavel: 'Mariana Oliveira', endereco: 'Av. Brasil, 456 - Centro', cidade: 'Rio de Janeiro', telefone: '(21) 91234-5678', assunto: 'Acolhimento institucional', assuntoOutro: '', conselheiro: 'Conselheiro(a) 2', genero: 'Masculino', outroGenero: '', irmaos: '', pasta: 'J', processoSei: 'SEI-2026-002', observacoes: 'Acolhimento institucional.', criadoPor: user, atualizadoPor: user, dataAlteracao: '2026-07-22' }
+                ];
+                ultimoNumeroPorLetra = { M: 1, J: 1 };
+                ocorrencias = [
+                    { id: idOcorrenciaCounter++, protocolo: gerarProtocoloOcorrencia(), data: '2026-07-26', nome: 'Maria S.', status: 'Em andamento', prioridade: 'Urgente', descricao: 'Denúncia de violência doméstica.' }
+                ];
+            } else {
+                const letras = {};
+                criancas.forEach(c => {
+                    const letra = c.pasta || getPasta(c.nome);
+                    if (letra) {
+                        const partes = c.numProcesso.split('-');
+                        const num = partes.length === 2 ? parseInt(partes[1]) : 0;
+                        if (!letras[letra] || num > letras[letra]) letras[letra] = num;
+                    }
+                });
+                ultimoNumeroPorLetra = letras;
+            }
+            renderizarTabelas();
+            salvarDados();
+            console.log('✅ SIGACTPAR carregado! Usuário:', getUsuarioLogado());
+        }
+
+        // ===== VERIFICAR MAIORES DE 18 =====
+        function verificarMaioresDe18() {
+            const maiores = criancas.filter(c => calcularIdade(c.dataNasc) >= 18);
+            const alertDiv = document.getElementById('alertMaiores18');
+            const listaDiv = document.getElementById('listaMaiores18');
+            if (maiores.length > 0) {
+                alertDiv.style.display = 'block';
+                listaDiv.innerHTML = maiores.map(c => `<li>🔴 <strong>${c.nome}</strong> (${calcularIdade(c.dataNasc)} anos) - Nº Processo: ${c.numProcesso || '-'}</li>`).join('');
+            } else {
+                alertDiv.style.display = 'none';
+            }
+        }
+
+        // ===== DASHBOARD =====
+        function atualizarDashboard() {
+            const hojeStr = hoje();
+            document.getElementById('dashTotalCriancas').textContent = criancas.length;
+            document.getElementById('dashTotalAtendimentos').textContent = atendimentos.length;
+            document.getElementById('dashAtendimentosHoje').textContent = atendimentos.filter(a => mesmoDia(a.data, hojeStr)).length;
+            document.getElementById('dashAtendimentosMes').textContent = atendimentos.filter(a => mesmoMes(a.data, hojeStr)).length;
+            document.getElementById('dashAtendimentosAno').textContent = atendimentos.filter(a => mesmoAno(a.data, hojeStr)).length;
+            document.getElementById('dashAcompanhamentos').textContent = criancas.length;
+            document.getElementById('dashTotalOcorrencias').textContent = ocorrencias.length;
+
+            const assuntos = {};
+            atendimentos.forEach(a => {
+                const label = a.assunto === 'Outro' ? a.assuntoOutro || 'Outro' : a.assunto;
+                assuntos[label] = (assuntos[label] || 0) + 1;
+            });
+            renderizarChart('chartAssuntosAtendimentos', assuntos, '#ed8936');
+            const cidades = {};
+            atendimentos.forEach(a => { cidades[a.cidade] = (cidades[a.cidade] || 0) + 1; });
+            renderizarChart('chartCidadesAtendimentos', cidades, '#48bb78');
+            renderizarChart('chartTipoAtendimento', {'Atos Adm.': atendimentos.length, 'Conselho': criancas.length}, '#0f3460');
+
+            const todos = [
+                ...atendimentos.map(a => ({...a, tipo: 'Ato Adm.'})),
+                ...criancas.map(c => ({...c, tipo: 'Conselho', nome: c.nome, cidade: c.cidade, assunto: c.assunto === 'Outro' ? c.assuntoOutro || 'Outro' : c.assunto}))
+            ].sort((a,b) => (b.data||'').localeCompare(a.data||'')).slice(0,5);
+            dashTable.innerHTML = todos.length === 0 ? '<tr><td colspan="5" style="text-align:center;color:#a0aec0;">Nenhum</td></tr>' :
+                todos.map(a => `<tr><td>${formatarData(a.data)}</td><td><strong>${a.nome}</strong></td><td>${a.cidade}</td><td><span class="status-badge" style="background:#e2e8f0;color:#2d3748;">${a.assunto}</span></td><td><span class="tipo-badge ${a.tipo==='Conselho'?'conselho':'ato'}">${a.tipo}</span></td></tr>`).join('');
+
+            document.getElementById('totalAtendimentos').textContent = atendimentos.length;
+            document.getElementById('totalCriancas').textContent = criancas.length;
+            document.getElementById('totalOcorrencias').textContent = ocorrencias.length;
+            document.getElementById('contadorAtendimentos').textContent = `Total: ${atendimentos.length + criancas.length}`;
+
+            verificarMaioresDe18();
+        }
+
+        function renderizarChart(id, dados, cor) {
+            const container = document.getElementById(id);
+            if (!container) return;
+            const sorted = Object.entries(dados).sort((a,b) => b[1]-a[1]);
+            const max = sorted.length ? Math.max(...sorted.map(i=>i[1])) : 1;
+            if (!sorted.length) { container.innerHTML = '<div style="text-align:center;color:#a0aec0;padding:20px;">Sem dados</div>'; return; }
+            container.innerHTML = sorted.map(([label, valor]) => `
+                <div class="chart-bar-item">
+                    <span class="label">${label}</span>
+                    <div class="bar-track"><div class="bar-fill" style="width:${Math.max((valor/max)*100,10)}%;background:${cor};"></div></div>
+                    <span class="bar-value">${valor}</span>
+                </div>
+            `).join('');
+        }
+
+        // ===== RENDERIZAÇÃO TABELAS =====
+        function renderizarTabelas() {
+            renderizarCriancas();
+            renderizarAtendimentos();
+            renderizarOcorrencias();
+            atualizarDashboard();
+            salvarDados();
+        }
+
+        function renderizarCriancas() {
+            const filtro = document.getElementById('pesquisaCriancas')?.value.toLowerCase() || '';
+            let lista = criancas;
+            if (filtro) {
+                lista = criancas.filter(c => 
+                    c.nome.toLowerCase().includes(filtro) ||
+                    c.responsavel.toLowerCase().includes(filtro) ||
+                    c.cidade.toLowerCase().includes(filtro) ||
+                    (c.assunto === 'Outro' ? c.assuntoOutro : c.assunto).toLowerCase().includes(filtro) ||
+                    (c.numProcesso || '').toLowerCase().includes(filtro) ||
+                    (c.processoSei || '').toLowerCase().includes(filtro)
+                );
+            }
+            if (!lista.length) {
+                tabelaCriancas.innerHTML = `<tr><td colspan="11" style="text-align:center;color:#a0aec0;">Nenhuma criança</td></tr>`;
+            } else {
+                tabelaCriancas.innerHTML = lista.map((c, i) => {
+                    const idade = calcularIdade(c.dataNasc);
+                    const isMaior = idade >= 18;
+                    return `
+                    <tr style="${isMaior ? 'background:#fee2e2;' : ''}">
+                        <td>${i+1}</td>
+                        <td><span class="status-badge" style="background:#0D47A1;color:white;font-weight:bold;">${c.pasta || getPasta(c.nome)}</span></td>
+                        <td><strong>${c.numProcesso || '-'}</strong></td>
+                        <td><strong>${c.nome} ${isMaior ? '⚠️' : ''}</strong></td>
+                        <td>${idade} anos ${isMaior ? '(Maior)' : ''}</td>
+                        <td>${c.responsavel}</td>
+                        <td>${c.cidade}</td>
+                        <td><span class="status-badge" style="background:#e2e8f0;color:#2d3748;">${c.assunto === 'Outro' ? c.assuntoOutro || 'Outro' : c.assunto}</span></td>
+                        <td>${c.conselheiro}</td>
+                        <td><span style="font-size:11px;color:#a0aec0;">${c.atualizadoPor || c.criadoPor || '-'}<br>${formatarData(c.dataAlteracao)}</span></td>
+                        <td>
+                            <button class="btn btn-primary btn-xs" onclick="verCrianca(${c.id})">👁️</button>
+                            <button class="btn btn-warning btn-xs" onclick="editarCrianca(${c.id})">✏️</button>
+                            <button class="btn btn-danger btn-xs" onclick="excluirCrianca(${c.id})">🗑️</button>
+                        </td>
+                    </tr>`;
+                }).join('');
+            }
+            document.getElementById('contadorLista').textContent = `Total: ${lista.length}`;
+        }
+
+        function renderizarAtendimentos() {
+            const filtro = (document.getElementById('pesquisaAtendimentos')?.value || '').toLowerCase();
+            const todos = [
+                ...atendimentos.map(a => ({...a, tipo: 'Ato Adm.', tipoClasse: 'ato', assuntoExibido: a.assunto === 'Outro' ? a.assuntoOutro || 'Outro' : a.assunto})),
+                ...criancas.map(c => ({...c, tipo: 'Conselho', tipoClasse: 'conselho', nome: c.nome, cidade: c.cidade, assunto: c.assunto === 'Outro' ? c.assuntoOutro || 'Outro' : c.assunto, protocolo: `CON-${c.id}`}))
+            ].sort((a,b) => (b.data||'').localeCompare(a.data||''));
+
+            const filtrar = (arr) => arr.filter(item => 
+                item.nome.toLowerCase().includes(filtro) ||
+                item.cidade.toLowerCase().includes(filtro) ||
+                item.assunto.toLowerCase().includes(filtro)
+            );
+
+            const todosFiltrados = filtrar(todos);
+            tabelaAtendimentosTodos.innerHTML = !todosFiltrados.length ? `<tr><td colspan="8" style="text-align:center;color:#a0aec0;">Nenhum</td></tr>` :
+                todosFiltrados.map((a, i) => `
+                    <tr>
+                        <td>${i+1}</td>
+                        <td><strong>${a.protocolo || '—'}</strong></td>
+                        <td>${formatarData(a.data)}</td>
+                        <td><strong>${a.nome}</strong></td>
+                        <td>${a.cidade}</td>
+                        <td><span class="status-badge" style="background:#e2e8f0;color:#2d3748;">${a.assunto}</span></td>
+                        <td><span class="tipo-badge ${a.tipoClasse}">${a.tipo}</span></td>
+                        <td>
+                            ${a.tipo === 'Ato Adm.' 
+                                ? `<button class="btn btn-warning btn-xs" onclick="editarAtendimento(${a.idAto})">✏️</button>
+                                   <button class="btn btn-danger btn-xs" onclick="excluirAtendimento(${a.idAto})">🗑️</button>`
+                                : `<button class="btn btn-primary btn-xs" onclick="verCrianca(${a.id})">👁️</button>
+                                   <button class="btn btn-warning btn-xs" onclick="editarCrianca(${a.id})">✏️</button>`
+                            }
+                        </td>
+                    </tr>
+                `).join('');
+
+            const atosFiltrados = filtrar(atendimentos.map(a => ({...a, assunto: a.assunto === 'Outro' ? a.assuntoOutro || 'Outro' : a.assunto})));
+            tabelaAtendimentosAtos.innerHTML = !atosFiltrados.length ? `<tr><td colspan="7" style="text-align:center;color:#a0aec0;">Nenhum Ato</td></tr>` :
+                atendimentos.map((a, i) => `
+                    <tr>
+                        <td>${i+1}</td>
+                        <td><strong>${a.protocolo}</strong></td>
+                        <td>${formatarData(a.data)}</td>
+                        <td><strong>${a.nome}</strong></td>
+                        <td>${a.cidade}</td>
+                        <td><span class="status-badge" style="background:#e2e8f0;color:#2d3748;">${a.assunto === 'Outro' ? a.assuntoOutro || 'Outro' : a.assunto}</span></td>
+                        <td>
+                            <button class="btn btn-warning btn-xs" onclick="editarAtendimento(${a.idAto})">✏️</button>
+                            <button class="btn btn-danger btn-xs" onclick="excluirAtendimento(${a.idAto})">🗑️</button>
+                        </td>
+                    </tr>
+                `).join('');
+
+            const conselhoFiltrados = filtrar(criancas.map(c => ({...c, assunto: c.assunto === 'Outro' ? c.assuntoOutro || 'Outro' : c.assunto})));
+            tabelaAtendimentosConselho.innerHTML = !conselhoFiltrados.length ? `<tr><td colspan="7" style="text-align:center;color:#a0aec0;">Nenhum</td></tr>` :
+                criancas.map((c, i) => `
+                    <tr>
+                        <td>${i+1}</td>
+                        <td>${formatarData(c.dataCadastro)}</td>
+                        <td><strong>${c.nome}</strong></td>
+                        <td>${c.cidade}</td>
+                        <td><span class="status-badge" style="background:#e2e8f0;color:#2d3748;">${c.assunto === 'Outro' ? c.assuntoOutro || 'Outro' : c.assunto}</span></td>
+                        <td>${c.conselheiro}</td>
+                        <td>
+                            <button class="btn btn-primary btn-xs" onclick="verCrianca(${c.id})">👁️</button>
+                            <button class="btn btn-warning btn-xs" onclick="editarCrianca(${c.id})">✏️</button>
+                            <button class="btn btn-danger btn-xs" onclick="excluirCrianca(${c.id})">🗑️</button>
+                        </td>
+                    </tr>
+                `).join('');
+        }
+
+        function renderizarOcorrencias() {
+            const filtro = (document.getElementById('pesquisaOcorrencias')?.value || '').toLowerCase();
+            let lista = ocorrencias;
+            if (filtro) {
+                lista = ocorrencias.filter(o => 
+                    o.nome.toLowerCase().includes(filtro) ||
+                    o.status.toLowerCase().includes(filtro) ||
+                    o.prioridade.toLowerCase().includes(filtro)
+                );
+            }
+            if (!lista.length) {
+                tabelaOcorrencias.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#a0aec0;">Nenhuma</td></tr>`;
+            } else {
+                tabelaOcorrencias.innerHTML = lista.map(o => `
+                    <tr>
+                        <td><strong>${o.protocolo}</strong></td>
+                        <td>${o.nome}</td>
+                        <td>${formatarData(o.data)}</td>
+                        <td><span class="status-badge" style="background:${o.status==='Urgente'?'#fee2e2':'#e2e8f0'};color:${o.status==='Urgente'?'#991b1b':'#2d3748'};">${o.status}</span></td>
+                        <td><span class="status-badge" style="background:${o.prioridade==='Urgente'?'#fee2e2':o.prioridade==='Alta'?'#fef3c7':'#e2e8f0'};color:${o.prioridade==='Urgente'?'#991b1b':'#2d3748'};">${o.prioridade}</span></td>
+                        <td>
+                            <button class="btn btn-primary btn-xs" onclick="verOcorrencia(${o.id})">👁️</button>
+                            <button class="btn btn-warning btn-xs" onclick="editarOcorrencia(${o.id})">✏️</button>
+                            <button class="btn btn-danger btn-xs" onclick="excluirOcorrencia(${o.id})">🗑️</button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            document.getElementById('contadorOcorrencias').textContent = `Total: ${lista.length}`;
+        }
+
+        // ===== FILTROS =====
+        function filtrarCriancas() { renderizarCriancas(); }
+        function filtrarAtendimentos() { renderizarAtendimentos(); }
+        function filtrarOcorrencias() { renderizarOcorrencias(); }
+
+        // ===== CONTROLE DE CAMPOS "OUTRO" =====
+        document.getElementById('assunto').addEventListener('change', function() {
+            document.getElementById('campoOutroAssunto').style.display = this.value === 'Outro' ? 'block' : 'none';
+        });
+        document.getElementById('assuntoAto').addEventListener('change', function() {
+            document.getElementById('campoOutroAssuntoAto').style.display = this.value === 'Outro' ? 'block' : 'none';
+        });
+        document.getElementById('genero').addEventListener('change', function() {
+            document.getElementById('campoOutroGenero').style.display = this.value === 'Outro' ? 'block' : 'none';
+        });
+
+        document.getElementById('nomeCrianca').addEventListener('input', function() {
+            atualizarSugestaoNumero();
+        });
+
+        // ===== BOTÕES RESETAR =====
+        document.getElementById('btnResetarCrianca').addEventListener('click', resetarFormularioCrianca);
+        document.getElementById('btnResetarAtendimento').addEventListener('click', resetarFormularioAtendimento);
+        document.getElementById('btnLimparForm').addEventListener('click', resetarFormularioCrianca);
+
+        // ===== CRUD CRIANÇAS =====
+        formCrianca.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const dataCadastro = document.getElementById('dataCadastro').value;
+            const numProcesso = document.getElementById('numProcesso').value.trim();
+            const nome = document.getElementById('nomeCrianca').value.trim();
+            const dataNasc = document.getElementById('dataNascimento').value;
+            const responsavel = document.getElementById('responsavel').value.trim();
+            const endereco = document.getElementById('endereco').value.trim();
+            const cidade = document.getElementById('cidade').value.trim();
+            const assunto = document.getElementById('assunto').value;
+            const conselheiro = document.getElementById('conselheiro').value;
+            const processoSei = document.getElementById('processoSei').value.trim();
+            const genero = document.getElementById('genero').value;
+            const outroGenero = document.getElementById('outroGenero').value.trim();
+            const irmaos = document.getElementById('irmaos').value.trim();
+            const observacoes = document.getElementById('observacoes').value.trim();
+            const outroAssunto = document.getElementById('outroAssunto').value.trim();
+
+            const idade = calcularIdade(dataNasc);
+            if (idade >= 18) {
+                document.getElementById('alertIdadeError').classList.add('show');
+                document.getElementById('alertSuccess').classList.remove('show');
+                document.getElementById('alertError').classList.remove('show');
+                setTimeout(() => document.getElementById('alertIdadeError').classList.remove('show'), 5000);
+                return;
+            }
+
+            if (!dataCadastro || !nome || !dataNasc || !responsavel || !endereco || !cidade || !assunto || !conselheiro || !genero) {
+                document.getElementById('alertError').classList.add('show');
+                document.getElementById('alertSuccess').classList.remove('show');
+                document.getElementById('alertIdadeError').classList.remove('show');
+                setTimeout(() => document.getElementById('alertError').classList.remove('show'), 4000);
+                return;
+            }
+            if (assunto === 'Outro' && !outroAssunto) {
+                document.getElementById('alertError').textContent = '❌ Especifique o assunto.';
+                document.getElementById('alertError').classList.add('show');
+                setTimeout(() => { document.getElementById('alertError').classList.remove('show'); document.getElementById('alertError').textContent = '❌ Preencha todos os campos.'; }, 4000);
+                return;
+            }
+            if (genero === 'Outro' && !outroGenero) {
+                document.getElementById('alertError').textContent = '❌ Informe como se declara.';
+                document.getElementById('alertError').classList.add('show');
+                setTimeout(() => { document.getElementById('alertError').classList.remove('show'); document.getElementById('alertError').textContent = '❌ Preencha todos os campos.'; }, 4000);
+                return;
+            }
+
+            const user = getUsuarioLogado();
+            const agora = hoje();
+            const pasta = getPasta(nome);
+
+            let numeroFinal = numProcesso;
+            if (!numeroFinal) {
+                const proximo = obterProximoNumero(pasta);
+                numeroFinal = `${pasta}-${proximo}`;
+            }
+
+            if (editandoId && editandoTipo === 'crianca') {
+                const index = criancas.findIndex(c => c.id === editandoId);
+                if (index !== -1) {
+                    const antigo = criancas[index];
+                    if (antigo.numProcesso !== numeroFinal) {
+                        const partes = numeroFinal.split('-');
+                        if (partes.length === 2) {
+                            const letra = partes[0];
+                            const num = parseInt(partes[1]);
+                            if (!ultimoNumeroPorLetra[letra] || num > ultimoNumeroPorLetra[letra]) {
+                                ultimoNumeroPorLetra[letra] = num;
+                            }
+                        }
+                    }
+                    criancas[index] = {
+                        ...antigo,
+                        dataCadastro, numProcesso: numeroFinal, nome, dataNasc, responsavel, endereco, cidade,
+                        assunto, assuntoOutro: assunto === 'Outro' ? outroAssunto : '',
+                        conselheiro, processoSei,
+                        genero, outroGenero: genero === 'Outro' ? outroGenero : '',
+                        irmaos, pasta,
+                        observacoes: observacoes || '-',
+                        atualizadoPor: user,
+                        dataAlteracao: agora
+                    };
+                    editandoId = null;
+                    editandoTipo = null;
+                    document.getElementById('alertSuccess').textContent = '✅ Atualizado por ' + user + '!';
+                }
+            } else {
+                if (criancas.some(c => c.numProcesso === numeroFinal)) {
+                    document.getElementById('alertError').textContent = '❌ Número de processo já existe para esta letra.';
+                    document.getElementById('alertError').classList.add('show');
+                    setTimeout(() => document.getElementById('alertError').classList.remove('show'), 4000);
+                    return;
+                }
+                const partes = numeroFinal.split('-');
+                if (partes.length === 2) {
+                    const letra = partes[0];
+                    const num = parseInt(partes[1]);
+                    if (!ultimoNumeroPorLetra[letra] || num > ultimoNumeroPorLetra[letra]) {
+                        ultimoNumeroPorLetra[letra] = num;
+                    }
+                }
+                const nova = {
+                    id: idCounter++,
+                    dataCadastro, numProcesso: numeroFinal, nome, dataNasc, responsavel, endereco, cidade,
+                    assunto, assuntoOutro: assunto === 'Outro' ? outroAssunto : '',
+                    conselheiro, processoSei,
+                    genero, outroGenero: genero === 'Outro' ? outroGenero : '',
+                    irmaos, pasta,
+                    observacoes: observacoes || '-',
+                    criadoPor: user,
+                    atualizadoPor: user,
+                    dataAlteracao: agora
+                };
+                criancas.push(nova);
+                document.getElementById('alertSuccess').textContent = '✅ Cadastrado por ' + user + '!';
+            }
+            renderizarTabelas();
+            document.getElementById('alertSuccess').classList.add('show');
+            document.getElementById('alertError').classList.remove('show');
+            document.getElementById('alertIdadeError').classList.remove('show');
+            setTimeout(() => document.getElementById('alertSuccess').classList.remove('show'), 4000);
+            resetarFormularioCrianca();
+        });
+
+        function verCrianca(id) {
+            const c = criancas.find(i => i.id === id);
+            if (c) {
+                const assuntoExibido = c.assunto === 'Outro' ? c.assuntoOutro || 'Outro' : c.assunto;
+                alert(`👶 DETALHES\n\n` +
+                    `Pasta: ${c.pasta || getPasta(c.nome)}\n` +
+                    `Nº Processo: ${c.numProcesso || '-'}\n` +
+                    `Nome: ${c.nome}\n` +
+                    `Data Nasc.: ${formatarData(c.dataNasc)} (${calcularIdade(c.dataNasc)} anos) ${calcularIdade(c.dataNasc) >= 18 ? '⚠️ MAIOR DE IDADE' : ''}\n` +
+                    `Responsável: ${c.responsavel}\n` +
+                    `Endereço: ${c.endereco}\n` +
+                    `Cidade: ${c.cidade}\n` +
+                    `Assunto: ${assuntoExibido}\n` +
+                    `Conselheiro: ${c.conselheiro}\n` +
+                    `Gênero: ${getGeneroLabel(c)}\n` +
+                    `Irmãos: ${c.irmaos || 'Nenhum'}\n` +
+                    `Processo SEI: ${c.processoSei || '-'}\n` +
+                    `Data Cadastro: ${formatarData(c.dataCadastro)}\n` +
+                    `Criado por: ${c.criadoPor || '-'}\n` +
+                    `Última alteração: ${c.atualizadoPor || '-'} em ${formatarData(c.dataAlteracao)}\n` +
+                    `Observações: ${c.observacoes}`
+                );
+            }
+        }
+
+        function editarCrianca(id) {
+            const c = criancas.find(i => i.id === id);
+            if (!c) return;
+            editandoId = id;
+            editandoTipo = 'crianca';
+            document.getElementById('dataCadastro').value = c.dataCadastro;
+            document.getElementById('numProcesso').value = c.numProcesso || '';
+            document.getElementById('nomeCrianca').value = c.nome;
+            document.getElementById('dataNascimento').value = c.dataNasc;
+            document.getElementById('responsavel').value = c.responsavel;
+            document.getElementById('endereco').value = c.endereco;
+            document.getElementById('cidade').value = c.cidade;
+            document.getElementById('assunto').value = c.assunto;
+            if (c.assunto === 'Outro') {
+                document.getElementById('campoOutroAssunto').style.display = 'block';
+                document.getElementById('outroAssunto').value = c.assuntoOutro || '';
+            } else {
+                document.getElementById('campoOutroAssunto').style.display = 'none';
+            }
+            document.getElementById('conselheiro').value = c.conselheiro;
+            document.getElementById('processoSei').value = c.processoSei || '';
+            document.getElementById('genero').value = c.genero;
+            if (c.genero === 'Outro') {
+                document.getElementById('campoOutroGenero').style.display = 'block';
+                document.getElementById('outroGenero').value = c.outroGenero || '';
+            } else {
+                document.getElementById('campoOutroGenero').style.display = 'none';
+            }
+            document.getElementById('irmaos').value = c.irmaos || '';
+            document.getElementById('pasta').value = c.pasta || getPasta(c.nome);
+            document.getElementById('observacoes').value = c.observacoes || '';
+            const letra = c.pasta || getPasta(c.nome);
+            if (letra) {
+                const ultimo = ultimoNumeroPorLetra[letra] || 0;
+                document.getElementById('ultimoNumeroLetra').textContent = ultimo > 0 ? `${letra}-${ultimo}` : 'Nenhum';
+            }
+            document.getElementById('page-criancas').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function excluirCrianca(id) {
+            if (confirm('Excluir cadastro?')) {
+                const removida = criancas.find(c => c.id === id);
+                criancas = criancas.filter(c => c.id !== id);
+                if (removida) {
+                    const letra = removida.pasta || getPasta(removida.nome);
+                    if (letra) {
+                        const existentes = criancas.filter(c => c.pasta === letra);
+                        if (existentes.length > 0) {
+                            const maxNum = Math.max(...existentes.map(c => {
+                                const partes = c.numProcesso.split('-');
+                                return partes.length === 2 ? parseInt(partes[1]) : 0;
+                            }));
+                            ultimoNumeroPorLetra[letra] = maxNum;
+                        } else {
+                            delete ultimoNumeroPorLetra[letra];
+                        }
+                    }
+                }
+                renderizarTabelas();
+                document.getElementById('alertSuccess').textContent = '🗑️ Removido por ' + getUsuarioLogado();
+                document.getElementById('alertSuccess').classList.add('show');
+                setTimeout(() => { document.getElementById('alertSuccess').classList.remove('show'); document.getElementById('alertSuccess').textContent = '✅ Cadastrado!'; }, 3000);
+            }
+        }
+
+        // ===== CRUD ATENDIMENTOS =====
+        formAtendimento.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const data = document.getElementById('dataAto').value;
+            const nome = document.getElementById('nomeAto').value.trim();
+            const endereco = document.getElementById('enderecoAto').value.trim();
+            const cidade = document.getElementById('cidadeAto').value.trim();
+            const assunto = document.getElementById('assuntoAto').value;
+            const outroAssunto = document.getElementById('outroAssuntoAto').value.trim();
+            const observacoes = document.getElementById('observacoesAto').value.trim();
+
+            if (!data || !nome || !endereco || !cidade || !assunto) {
+                document.getElementById('alertAtoError').classList.add('show');
+                document.getElementById('alertAtoSuccess').classList.remove('show');
+                setTimeout(() => document.getElementById('alertAtoError').classList.remove('show'), 4000);
+                return;
+            }
+            if (assunto === 'Outro' && !outroAssunto) {
+                document.getElementById('alertAtoError').textContent = '❌ Especifique o assunto.';
+                document.getElementById('alertAtoError').classList.add('show');
+                setTimeout(() => { document.getElementById('alertAtoError').classList.remove('show'); document.getElementById('alertAtoError').textContent = '❌ Preencha todos os campos.'; }, 4000);
+                return;
+            }
+
+            const user = getUsuarioLogado();
+
+            if (editandoId && editandoTipo === 'atendimento') {
+                const index = atendimentos.findIndex(a => a.idAto === editandoId);
+                if (index !== -1) {
+                    atendimentos[index] = {
+                        ...atendimentos[index],
+                        data, nome, endereco, cidade,
+                        assunto, assuntoOutro: assunto === 'Outro' ? outroAssunto : '',
+                        observacoes: observacoes || '-',
+                        atualizadoPor: user,
+                        dataAlteracao: hoje()
+                    };
+                    editandoId = null;
+                    editandoTipo = null;
+                    document.getElementById('alertAtoSuccess').textContent = '✅ Atualizado por ' + user + '!';
+                }
+            } else {
+                const novo = {
+                    idAto: idAtoCounter++,
+                    protocolo: gerarProtocoloAto(),
+                    data, nome, endereco, cidade,
+                    assunto, assuntoOutro: assunto === 'Outro' ? outroAssunto : '',
+                    observacoes: observacoes || '-',
+                    criadoPor: user
+                };
+                atendimentos.push(novo);
+                document.getElementById('alertAtoSuccess').textContent = '✅ Registrado por ' + user + '!';
+            }
+            renderizarTabelas();
+            document.getElementById('alertAtoSuccess').classList.add('show');
+            document.getElementById('alertAtoError').classList.remove('show');
+            setTimeout(() => document.getElementById('alertAtoSuccess').classList.remove('show'), 4000);
+            resetarFormularioAtendimento();
+        });
+
+        function editarAtendimento(id) {
+            const a = atendimentos.find(i => i.idAto === id);
+            if (!a) return;
+            editandoId = id;
+            editandoTipo = 'atendimento';
+            document.getElementById('dataAto').value = a.data;
+            document.getElementById('nomeAto').value = a.nome;
+            document.getElementById('enderecoAto').value = a.endereco;
+            document.getElementById('cidadeAto').value = a.cidade;
+            document.getElementById('assuntoAto').value = a.assunto;
+            if (a.assunto === 'Outro') {
+                document.getElementById('campoOutroAssuntoAto').style.display = 'block';
+                document.getElementById('outroAssuntoAto').value = a.assuntoOutro || '';
+            } else {
+                document.getElementById('campoOutroAssuntoAto').style.display = 'none';
+            }
+            document.getElementById('observacoesAto').value = a.observacoes || '';
+            document.getElementById('page-atendimentos').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function excluirAtendimento(id) {
+            if (confirm('Excluir atendimento?')) {
+                atendimentos = atendimentos.filter(a => a.idAto !== id);
+                renderizarTabelas();
+                document.getElementById('alertAtoSuccess').textContent = '🗑️ Removido por ' + getUsuarioLogado();
+                document.getElementById('alertAtoSuccess').classList.add('show');
+                setTimeout(() => { document.getElementById('alertAtoSuccess').classList.remove('show'); document.getElementById('alertAtoSuccess').textContent = '✅ Registrado!'; }, 3000);
+            }
+        }
+
+        function limparTodosAtendimentos() {
+            if (confirm('⚠️ Excluir TODOS os atendimentos e acompanhamentos?')) {
+                if (confirm('Confirmar?')) {
+                    atendimentos = [];
+                    criancas = [];
+                    ultimoNumeroPorLetra = {};
+                    renderizarTabelas();
+                    document.getElementById('alertAtoSuccess').textContent = '🗑️ Todos removidos por ' + getUsuarioLogado();
+                    document.getElementById('alertAtoSuccess').classList.add('show');
+                    setTimeout(() => { document.getElementById('alertAtoSuccess').classList.remove('show'); document.getElementById('alertAtoSuccess').textContent = '✅ Registrado!'; }, 3000);
+                }
+            }
+        }
+
+        // ===== CRUD OCORRÊNCIAS =====
+        formOcorrencia.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const data = document.getElementById('dataOcorrencia').value;
+            const nome = document.getElementById('nomeOcorrencia').value.trim();
+            const status = document.getElementById('statusOcorrencia').value;
+            const prioridade = document.getElementById('prioridadeOcorrencia').value;
+            const descricao = document.getElementById('descricaoOcorrencia').value.trim();
+            if (!data || !nome || !status || !prioridade || !descricao) { alert('Preencha todos os campos.'); return; }
+
+            if (editandoId && editandoTipo === 'ocorrencia') {
+                const index = ocorrencias.findIndex(o => o.id === editandoId);
+                if (index !== -1) {
+                    ocorrencias[index] = { ...ocorrencias[index], data, nome, status, prioridade, descricao };
+                    editandoId = null;
+                    editandoTipo = null;
+                    alert('✅ Ocorrência atualizada por ' + getUsuarioLogado());
+                }
+            } else {
+                const nova = { id: idOcorrenciaCounter++, protocolo: gerarProtocoloOcorrencia(), data, nome, status, prioridade, descricao };
+                ocorrencias.push(nova);
+                alert(`✅ Ocorrência ${nova.protocolo} registrada por ${getUsuarioLogado()}!`);
+            }
+            renderizarTabelas();
+            formOcorrencia.reset();
+            document.getElementById('dataOcorrencia').value = hoje();
+            document.getElementById('protocolo').value = gerarProtocoloOcorrencia();
+        });
+
+        function verOcorrencia(id) {
+            const o = ocorrencias.find(i => i.id === id);
+            if (o) alert(`📋 OCORRÊNCIA\n\nProtocolo: ${o.protocolo}\nData: ${formatarData(o.data)}\nNome: ${o.nome}\nStatus: ${o.status}\nPrioridade: ${o.prioridade}\nDescrição: ${o.descricao}`);
+        }
+        function editarOcorrencia(id) {
+            const o = ocorrencias.find(i => i.id === id);
+            if (!o) return;
+            editandoId = id;
+            editandoTipo = 'ocorrencia';
+            document.getElementById('dataOcorrencia').value = o.data;
+            document.getElementById('nomeOcorrencia').value = o.nome;
+            document.getElementById('statusOcorrencia').value = o.status;
+            document.getElementById('prioridadeOcorrencia').value = o.prioridade;
+            document.getElementById('descricaoOcorrencia').value = o.descricao;
+            document.getElementById('page-ocorrencias').scrollIntoView({ behavior: 'smooth' });
+        }
+        function excluirOcorrencia(id) {
+            if (confirm('Excluir ocorrência?')) {
+                ocorrencias = ocorrencias.filter(i => i.id !== id);
+                renderizarTabelas();
+                alert('Removida por ' + getUsuarioLogado());
+            }
+        }
+
+        // ===== CONSELHEIROS =====
+        function editarConselheiro(id) {
+            const c = conselheiros.find(i => i.id === id);
+            if (!c) return;
+            const novoNome = prompt('Novo nome:', c.nome);
+            if (novoNome && novoNome.trim()) {
+                c.nome = novoNome.trim();
+                salvarDados();
+                renderizarTabelas();
+                alert('✅ Conselheiro atualizado por ' + getUsuarioLogado());
+            }
+        }
+
+        // ===== IMPORTAÇÃO EXCEL =====
+        function importarCriancas(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            tipoImportacao = 'criancas';
+            processarArquivoExcel(file);
+        }
+
+        function importarAtendimentos(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            tipoImportacao = 'atendimentos';
+            processarArquivoExcel(file);
+        }
+
+        function processarArquivoExcel(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+                    if (!json.length) { alert('Arquivo vazio.'); return; }
+                    dadosImportados = json;
+                    const colunas = Object.keys(json[0]);
+                    const container = document.getElementById('importMapContainer');
+                    let camposSistema = [];
+                    if (tipoImportacao === 'criancas') {
+                        camposSistema = ['Data Cadastro', 'Nº Processo', 'Criança/Adolescente', 'Data Nascimento', 'Responsável', 'Endereço', 'Cidade', 'Assunto', 'Conselheiro', 'Processo SEI', 'Gênero', 'Irmãos', 'Pasta', 'Observação'];
+                    } else {
+                        camposSistema = ['Data', 'Criança/Adolescente', 'Endereço', 'Cidade', 'Assunto', 'Observação'];
+                    }
+                    container.innerHTML = '';
+                    camposSistema.forEach(campo => {
+                        const div = document.createElement('div');
+                        div.className = 'map-item';
+                        div.innerHTML = `
+                            <label style="min-width:160px;font-weight:600;">${campo}:</label>
+                            <select data-campo="${campo}">
+                                <option value="">— Selecionar coluna —</option>
+                                ${colunas.map(col => `<option value="${col}">${col}</option>`).join('')}
+                            </select>
+                        `;
+                        const select = div.querySelector('select');
+                        const lowerCampo = campo.toLowerCase();
+                        colunas.forEach(col => {
+                            const lowerCol = col.toLowerCase();
+                            if (lowerCol.includes(lowerCampo) || lowerCampo.includes(lowerCol) ||
+                                (lowerCampo === 'criança/adolescente' && lowerCol.includes('nome')) ||
+                                (lowerCampo === 'responsável' && lowerCol.includes('responsavel')) ||
+                                (lowerCampo === 'nº processo' && lowerCol.includes('processo')) ||
+                                (lowerCampo === 'processo sei' && lowerCol.includes('sei'))) {
+                                select.value = col;
+                            }
+                        });
+                        container.appendChild(div);
+                    });
+                    document.getElementById('modalImportacao').classList.add('active');
+                } catch(err) {
+                    alert('❌ Erro ao ler arquivo: ' + err.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            event.target.value = '';
+        }
+
+        function fecharModalImportacao() {
+            document.getElementById('modalImportacao').classList.remove('active');
+            dadosImportados = [];
+        }
+
+        function confirmarImportacao() {
+            const selects = document.querySelectorAll('#importMapContainer select');
+            const mapeamento = {};
+            selects.forEach(sel => {
+                const campo = sel.dataset.campo;
+                const coluna = sel.value;
+                if (coluna) mapeamento[campo] = coluna;
+            });
+            if (Object.keys(mapeamento).length === 0) { alert('Selecione pelo menos uma coluna.'); return; }
+
+            let adicionados = 0;
+            const user = getUsuarioLogado();
+            const agora = hoje();
+
+            dadosImportados.forEach(row => {
+                try {
+                    const getVal = (campo) => row[mapeamento[campo]] || '';
+                    if (tipoImportacao === 'criancas') {
+                        const nome = getVal('Criança/Adolescente') || getVal('Nome') || '';
+                        if (!nome) return;
+                        const dataCadastro = getVal('Data Cadastro') || hoje();
+                        const dataNasc = getVal('Data Nascimento') || '2000-01-01';
+                        if (calcularIdade(dataNasc) >= 18) {
+                            console.warn('Importação ignorada (maior de 18):', nome);
+                            return;
+                        }
+                        let numProcesso = getVal('Nº Processo') || '';
+                        const pasta = getVal('Pasta') || getPasta(nome);
+                        if (!numProcesso) {
+                            const proximo = obterProximoNumero(pasta);
+                            numProcesso = `${pasta}-${proximo}`;
+                        }
+                        const partes = numProcesso.split('-');
+                        if (partes.length === 2) {
+                            const letra = partes[0];
+                            const num = parseInt(partes[1]);
+                            if (!ultimoNumeroPorLetra[letra] || num > ultimoNumeroPorLetra[letra]) {
+                                ultimoNumeroPorLetra[letra] = num;
+                            }
+                        }
+                        const responsavel = getVal('Responsável') || '';
+                        const endereco = getVal('Endereço') || '';
+                        const cidade = getVal('Cidade') || '';
+                        let assunto = getVal('Assunto') || 'Outro';
+                        let assuntoOutro = '';
+                        if (assunto === 'Outro') assuntoOutro = assunto;
+                        const conselheiro = getVal('Conselheiro') || 'Conselheiro(a) 1';
+                        const processoSei = getVal('Processo SEI') || '';
+                        const genero = getVal('Gênero') || 'Outro';
+                        const irmaos = getVal('Irmãos') || '';
+                        const observacoes = getVal('Observação') || '';
+                        if (criancas.some(c => c.nome === nome && c.responsavel === responsavel)) return;
+                        if (criancas.some(c => c.numProcesso === numProcesso)) {
+                            console.warn('Número duplicado ignorado:', numProcesso);
+                            return;
+                        }
+                        const nova = {
+                            id: idCounter++,
+                            dataCadastro: dataCadastro || hoje(),
+                            numProcesso,
+                            nome,
+                            dataNasc: dataNasc || '2000-01-01',
+                            responsavel,
+                            endereco,
+                            cidade,
+                            assunto,
+                            assuntoOutro,
+                            conselheiro,
+                            processoSei,
+                            genero: genero === 'Outro' ? 'Outro' : genero,
+                            outroGenero: genero === 'Outro' ? genero : '',
+                            irmaos,
+                            pasta,
+                            observacoes: observacoes || '-',
+                            criadoPor: user,
+                            atualizadoPor: user,
+                            dataAlteracao: agora
+                        };
+                        criancas.push(nova);
+                        adicionados++;
+                    } else {
+                        const nome = getVal('Criança/Adolescente') || getVal('Nome') || '';
+                        if (!nome) return;
+                        const data = getVal('Data') || hoje();
+                        const endereco = getVal('Endereço') || '';
+                        const cidade = getVal('Cidade') || '';
+                        let assunto = getVal('Assunto') || 'Outro';
+                        let assuntoOutro = '';
+                        if (assunto === 'Outro') assuntoOutro = assunto;
+                        const observacoes = getVal('Observação') || '';
+                        if (atendimentos.some(a => a.nome === nome && a.data === data)) return;
+                        const novo = {
+                            idAto: idAtoCounter++,
+                            protocolo: gerarProtocoloAto(),
+                            data,
+                            nome,
+                            endereco,
+                            cidade,
+                            assunto,
+                            assuntoOutro,
+                            observacoes: observacoes || '-',
+                            criadoPor: user
+                        };
+                        atendimentos.push(novo);
+                        adicionados++;
+                    }
+                } catch(err) { console.error(err); }
+            });
+
+            renderizarTabelas();
+            fecharModalImportacao();
+            alert(`✅ ${adicionados} registros importados com sucesso por ${user}!`);
+        }
+
+        // ===== IMPORTAÇÃO PDF =====
+        function parseCriancaFromText(texto) {
+            const campos = {
+                nome: /(?:Nome|Criança|Adolescente)\s*[:]\s*([^\n\r]+)/i,
+                dataNasc: /(?:Data\s*de\s*Nascimento|Nascimento)\s*[:]\s*([\d/]+)/i,
+                responsavel: /(?:Responsável|Pai|Mãe)\s*[:]\s*([^\n\r]+)/i,
+                endereco: /(?:Endereço|Endereco|Rua)\s*[:]\s*([^\n\r]+)/i,
+                cidade: /(?:Cidade|Município)\s*[:]\s*([^\n\r]+)/i,
+                telefone: /(?:Telefone|Fone|Tel)\s*[:]\s*([\d()\s-]+)/i,
+                assunto: /(?:Assunto|Motivo|Queixa)\s*[:]\s*([^\n\r]+)/i,
+                conselheiro: /(?:Conselheiro|Atendido por)\s*[:]\s*([^\n\r]+)/i,
+                genero: /(?:Gênero|Sexo|Genero)\s*[:]\s*([^\n\r]+)/i,
+                irmaos: /(?:Irmãos|Irmas)\s*[:]\s*([^\n\r]+)/i,
+                numProcesso: /(?:N[º°]\s*Processo|Processo)\s*[:]\s*([^\n\r]+)/i,
+                processoSei: /(?:Processo\s*SEI|SEI)\s*[:]\s*([^\n\r]+)/i,
+                pasta: /(?:Pasta)\s*[:]\s*([^\n\r]+)/i
+            };
+            let resultado = {};
+            for (let [key, regex] of Object.entries(campos)) {
+                const match = texto.match(regex);
+                if (match) resultado[key] = match[1].trim();
+            }
+            if (!resultado.nome) {
+                const linhas = texto.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+                if (linhas.length > 0) resultado.nome = linhas[0];
+            }
+            return resultado;
+        }
+
+        function parseAtendimentoFromText(texto) {
+            const campos = {
+                nome: /(?:Nome|Pessoa|Atendido)\s*[:]\s*([^\n\r]+)/i,
+                data: /(?:Data|Dia)\s*[:]\s*([\d/]+)/i,
+                endereco: /(?:Endereço|Endereco|Rua)\s*[:]\s*([^\n\r]+)/i,
+                cidade: /(?:Cidade|Município)\s*[:]\s*([^\n\r]+)/i,
+                assunto: /(?:Assunto|Motivo|Tipo)\s*[:]\s*([^\n\r]+)/i,
+                observacoes: /(?:Observações|Obs)\s*[:]\s*([^\n\r]+)/i
+            };
+            let resultado = {};
+            for (let [key, regex] of Object.entries(campos)) {
+                const match = texto.match(regex);
+                if (match) resultado[key] = match[1].trim();
+            }
+            if (!resultado.nome) {
+                const linhas = texto.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+                if (linhas.length > 0) resultado.nome = linhas[0];
+            }
+            return resultado;
+        }
+
+        function importarPDFCriancas(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const pdfData = new Uint8Array(e.target.result);
+                pdfjsLib.getDocument({ data: pdfData }).promise.then(function(pdf) {
+                    let fullText = '';
+                    const numPages = pdf.numPages;
+                    const promises = [];
+                    for (let i = 1; i <= numPages; i++) {
+                        promises.push(pdf.getPage(i).then(page => page.getTextContent().then(textContent => {
+                            fullText += textContent.items.map(item => item.str).join(' ') + '\n';
+                        })));
+                    }
+                    Promise.all(promises).then(() => {
+                        const cleaned = fullText.replace(/\s+/g, ' ').trim();
+                        const parsed = parseCriancaFromText(cleaned);
+                        if (parsed.nome) {
+                            const dataNasc = parsed.dataNasc || '2000-01-01';
+                            if (calcularIdade(dataNasc) >= 18) {
+                                alert('❌ Não é permitido importar maiores de 18 anos.');
+                                return;
+                            }
+                            let assunto = parsed.assunto || 'Outro';
+                            let assuntoOutro = '';
+                            if (assunto === 'Outro') assuntoOutro = assunto;
+                            let pasta = parsed.pasta || getPasta(parsed.nome);
+                            let numProcesso = parsed.numProcesso || '';
+                            if (!numProcesso) {
+                                const proximo = obterProximoNumero(pasta);
+                                numProcesso = `${pasta}-${proximo}`;
+                            }
+                            const partes = numProcesso.split('-');
+                            if (partes.length === 2) {
+                                const letra = partes[0];
+                                const num = parseInt(partes[1]);
+                                if (!ultimoNumeroPorLetra[letra] || num > ultimoNumeroPorLetra[letra]) {
+                                    ultimoNumeroPorLetra[letra] = num;
+                                }
+                            }
+                            const user = getUsuarioLogado();
+                            const agora = hoje();
+                            const nova = {
+                                id: idCounter++,
+                                dataCadastro: hoje(),
+                                numProcesso,
+                                nome: parsed.nome || '',
+                                dataNasc: dataNasc,
+                                responsavel: parsed.responsavel || '',
+                                endereco: parsed.endereco || '',
+                                cidade: parsed.cidade || '',
+                                telefone: parsed.telefone || '',
+                                assunto,
+                                assuntoOutro,
+                                conselheiro: parsed.conselheiro || 'Conselheiro(a) 1',
+                                processoSei: parsed.processoSei || '',
+                                genero: parsed.genero || 'Outro',
+                                outroGenero: (parsed.genero && !['Masculino','Feminino'].includes(parsed.genero)) ? parsed.genero : '',
+                                irmaos: parsed.irmaos || '',
+                                pasta,
+                                observacoes: parsed.observacoes || '-',
+                                criadoPor: user,
+                                atualizadoPor: user,
+                                dataAlteracao: agora
+                            };
+                            if (nova.nome) {
+                                criancas.push(nova);
+                                renderizarTabelas();
+                                alert(`✅ Criança "${nova.nome}" importada do PDF por ${user}!`);
+                            } else {
+                                alert('❌ Não foi possível extrair o nome.');
+                            }
+                        } else {
+                            alert('❌ Não foi possível extrair dados do PDF.');
+                        }
+                    });
+                }).catch(err => alert('❌ Erro ao ler PDF: ' + err.message));
+            };
+            reader.readAsArrayBuffer(file);
+            event.target.value = '';
+        }
+
+        function importarPDFAtendimentos(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const pdfData = new Uint8Array(e.target.result);
+                pdfjsLib.getDocument({ data: pdfData }).promise.then(function(pdf) {
+                    let fullText = '';
+                    const numPages = pdf.numPages;
+                    const promises = [];
+                    for (let i = 1; i <= numPages; i++) {
+                        promises.push(pdf.getPage(i).then(page => page.getTextContent().then(textContent => {
+                            fullText += textContent.items.map(item => item.str).join(' ') + '\n';
+                        })));
+                    }
+                    Promise.all(promises).then(() => {
+                        const cleaned = fullText.replace(/\s+/g, ' ').trim();
+                        const parsed = parseAtendimentoFromText(cleaned);
+                        if (parsed.nome) {
+                            let assunto = parsed.assunto || 'Outro';
+                            let assuntoOutro = '';
+                            if (assunto === 'Outro') assuntoOutro = assunto;
+                            const user = getUsuarioLogado();
+                            const novo = {
+                                idAto: idAtoCounter++,
+                                protocolo: gerarProtocoloAto(),
+                                data: parsed.data || hoje(),
+                                nome: parsed.nome || '',
+                                endereco: parsed.endereco || '',
+                                cidade: parsed.cidade || '',
+                                assunto,
+                                assuntoOutro,
+                                observacoes: parsed.observacoes || '-',
+                                criadoPor: user
+                            };
+                            if (novo.nome) {
+                                atendimentos.push(novo);
+                                renderizarTabelas();
+                                alert(`✅ Atendimento "${novo.nome}" importado do PDF por ${user}!`);
+                            } else {
+                                alert('❌ Não foi possível extrair o nome.');
+                            }
+                        } else {
+                            alert('❌ Não foi possível extrair dados do PDF.');
+                        }
+                    });
+                }).catch(err => alert('❌ Erro ao ler PDF: ' + err.message));
+            };
+            reader.readAsArrayBuffer(file);
+            event.target.value = '';
+        }
+
+        // ===== EXPORTAÇÃO =====
+        function exportarExcelAtendimentos() {
+            const dados = [
+                ...atendimentos.map(a => ({ 
+                    'Data': formatarData(a.data),
+                    'Criança/Adolescente': a.nome,
+                    'Data Nascimento': '',
+                    'Responsável': '',
+                    'Endereço': a.endereco,
+                    'Cidade': a.cidade,
+                    'Assunto': a.assunto === 'Outro' ? a.assuntoOutro || 'Outro' : a.assunto,
+                    'Telefone': '',
+                    'Conselheiro': '',
+                    'Observação': a.observacoes,
+                    'Tipo': 'Ato Administrativo'
+                })),
+                ...criancas.map(c => ({
+                    'Data': formatarData(c.dataCadastro),
+                    'Criança/Adolescente': c.nome,
+                    'Data Nascimento': formatarData(c.dataNasc),
+                    'Responsável': c.responsavel,
+                    'Endereço': c.endereco,
+                    'Cidade': c.cidade,
+                    'Assunto': c.assunto === 'Outro' ? c.assuntoOutro || 'Outro' : c.assunto,
+                    'Telefone': c.telefone,
+                    'Conselheiro': c.conselheiro,
+                    'Observação': c.observacoes,
+                    'Tipo': 'Atendimento Conselheiro'
+                }))
+            ];
+            if (!dados.length) { alert('Nenhum dado.'); return; }
+            const ws = XLSX.utils.json_to_sheet(dados);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Atendimentos');
+            XLSX.writeFile(wb, 'Atendimentos_SIGACTPAR.xlsx');
+        }
+
+        function exportarPDFAtendimentos() {
+            const dados = [
+                ...atendimentos.map(a => ({ 
+                    'Data': formatarData(a.data),
+                    'Criança/Adolescente': a.nome,
+                    'Data Nascimento': '',
+                    'Responsável': '',
+                    'Endereço': a.endereco,
+                    'Cidade': a.cidade,
+                    'Assunto': a.assunto === 'Outro' ? a.assuntoOutro || 'Outro' : a.assunto,
+                    'Telefone': '',
+                    'Conselheiro': '',
+                    'Observação': a.observacoes,
+                    'Tipo': 'Ato Administrativo'
+                })),
+                ...criancas.map(c => ({
+                    'Data': formatarData(c.dataCadastro),
+                    'Criança/Adolescente': c.nome,
+                    'Data Nascimento': formatarData(c.dataNasc),
+                    'Responsável': c.responsavel,
+                    'Endereço': c.endereco,
+                    'Cidade': c.cidade,
+                    'Assunto': c.assunto === 'Outro' ? c.assuntoOutro || 'Outro' : c.assunto,
+                    'Telefone': c.telefone,
+                    'Conselheiro': c.conselheiro,
+                    'Observação': c.observacoes,
+                    'Tipo': 'Atendimento Conselheiro'
+                }))
+            ];
+            if (!dados.length) { alert('Nenhum dado.'); return; }
+            let html = `<h2 style="text-align:center;color:#0D47A1;">Relatório de Atendimentos - SIGACTPAR</h2>
+                <p style="text-align:center;color:#1976D2;">Sistema Integrado de Gestão de Atendimentos - Conselho Tutelar do Paranoá</p>
+                <table border="1" cellpadding="5" style="width:100%;border-collapse:collapse;font-size:12px;margin-top:10px;">
+                <thead><tr style="background:#0D47A1;color:white;">${Object.keys(dados[0]).map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>
+                ${dados.map(row => `<tr>${Object.values(row).map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}
+            </tbody></table>`;
+            const opt = { margin: 1, filename: 'Atendimentos_SIGACTPAR.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' } };
+            html2pdf().set(opt).from(html).save();
+        }
+
+        function exportarExcelCriancas() {
+            const dados = criancas.map(c => ({
+                'Data Cadastro': formatarData(c.dataCadastro),
+                'Nº Processo': c.numProcesso || '',
+                'Criança/Adolescente': c.nome,
+                'Data Nascimento': formatarData(c.dataNasc),
+                'Idade': calcularIdade(c.dataNasc),
+                'Responsável': c.responsavel,
+                'Endereço': c.endereco,
+                'Cidade': c.cidade,
+                'Assunto': c.assunto === 'Outro' ? c.assuntoOutro || 'Outro' : c.assunto,
+                'Conselheiro': c.conselheiro,
+                'Processo SEI': c.processoSei || '',
+                'Gênero': getGeneroLabel(c),
+                'Irmãos': c.irmaos || '',
+                'Pasta': c.pasta || getPasta(c.nome),
+                'Observação': c.observacoes,
+                'Criado por': c.criadoPor || '',
+                'Última alteração': c.atualizadoPor || '',
+                'Data alteração': formatarData(c.dataAlteracao)
+            }));
+            if (!dados.length) { alert('Nenhuma criança.'); return; }
+            const ws = XLSX.utils.json_to_sheet(dados);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Crianças');
+            XLSX.writeFile(wb, 'Criancas_SIGACTPAR.xlsx');
+        }
+
+        function exportarPDFCriancas() {
+            const dados = criancas.map(c => ({
+                'Data Cadastro': formatarData(c.dataCadastro),
+                'Nº Processo': c.numProcesso || '',
+                'Criança/Adolescente': c.nome,
+                'Data Nascimento': formatarData(c.dataNasc),
+                'Idade': calcularIdade(c.dataNasc),
+                'Responsável': c.responsavel,
+                'Endereço': c.endereco,
+                'Cidade': c.cidade,
+                'Assunto': c.assunto === 'Outro' ? c.assuntoOutro || 'Outro' : c.assunto,
+                'Conselheiro': c.conselheiro,
+                'Processo SEI': c.processoSei || '',
+                'Gênero': getGeneroLabel(c),
+                'Irmãos': c.irmaos || '',
+                'Pasta': c.pasta || getPasta(c.nome),
+                'Observação': c.observacoes
+            }));
+            if (!dados.length) { alert('Nenhuma criança.'); return; }
+            let html = `<h2 style="text-align:center;color:#0D47A1;">Lista de Crianças - SIGACTPAR</h2>
+                <p style="text-align:center;color:#1976D2;">Sistema Integrado de Gestão de Atendimentos - Conselho Tutelar do Paranoá</p>
+                <table border="1" cellpadding="5" style="width:100%;border-collapse:collapse;font-size:12px;margin-top:10px;">
+                <thead><tr style="background:#0D47A1;color:white;">${Object.keys(dados[0]).map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>
+                ${dados.map(row => `<tr>${Object.values(row).map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}
+            </tbody></table>`;
+            const opt = { margin: 1, filename: 'Criancas_SIGACTPAR.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' } };
+            html2pdf().set(opt).from(html).save();
+        }
+
+        // ===== TABS, NAVEGAÇÃO, MENU MOBILE =====
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const tab = this.dataset.tab;
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                document.getElementById(`tab-${tab}`).classList.add('active');
+            });
+        });
+
+        document.querySelectorAll('.sidebar-menu a[data-page]').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const page = this.dataset.page;
+                document.querySelectorAll('.sidebar-menu a[data-page]').forEach(l => l.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+                document.getElementById(`page-${page}`).classList.add('active');
+                const titles = { dashboard:'📊 Dashboard', criancas:'👶 Crianças', atendimentos:'📋 Atendimentos', ocorrencias:'⚡ Ocorrências', conselheiros:'👥 Conselheiros', relatorios:'📁 Relatórios', configuracoes:'⚙️ Configurações' };
+                document.getElementById('pageTitle').textContent = titles[page] || page;
+                if (window.innerWidth <= 768) { sidebar.classList.remove('open'); overlay.classList.remove('active'); }
+            });
+        });
+
+        const menuToggle = document.getElementById('menuToggle');
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        menuToggle.addEventListener('click', () => { sidebar.classList.toggle('open'); overlay.classList.toggle('active'); });
+        overlay.addEventListener('click', () => { sidebar.classList.remove('open'); overlay.classList.remove('active'); });
+        window.addEventListener('resize', () => { if (window.innerWidth > 768) { sidebar.classList.remove('open'); overlay.classList.remove('active'); } });
+
+        // ===== INICIALIZAÇÃO =====
+        document.getElementById('dataCadastro').value = hoje();
+        document.getElementById('dataAto').value = hoje();
+        document.getElementById('dataOcorrencia').value = hoje();
+        document.getElementById('protocolo').value = gerarProtocoloOcorrencia();
+        document.getElementById('protocoloAto').value = gerarProtocoloAto();
+
+        const nomeSalvo = sessionStorage.getItem('usuarioLogado');
+        if (nomeSalvo) {
+            setUsuarioLogado(nomeSalvo);
+        }
+    </script>
+</body>
+</html>
